@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 dist/
 .pytest_cache/
+.e2e-home/
+.e2e-run*
