@@ -1,0 +1,14 @@
+{
+  "name": "ml-engineer",
+  "level": "advanced",
+  "background": "Practicing ML engineer; knows PyTorch, training loops, basic RL",
+  "interests": ["AI", "RL", "systems", "evals"],
+  "cards_per_section": [3, 6],
+  "style": {
+    "analogies": false,
+    "include_numbers": true,
+    "math": "include formulas"
+  },
+  "avoid": ["surface-level definitions", "trivia about guests", "sponsor reads"],
+  "language": "en"
+}

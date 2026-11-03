@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "podcast-flashcards": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "C:/Users/Rishi Kanth/podcast-flashcards",
+        "podcast-flashcards"
+      ]
+    }
+  }
+}

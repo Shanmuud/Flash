@@ -1,0 +1,7 @@
+{
+  "name": "podcast-flashcards",
+  "version": "0.1.0",
+  "description": "Make personalized flashcards from a YouTube transcript using your host agent.",
+  "author": {"name": "Podcast Flashcards maintainers"},
+  "keywords": ["flashcards", "learning", "youtube"]
+}

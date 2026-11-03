@@ -1,0 +1,10 @@
+# Copy into ~/.codex/config.toml or the trusted project's .codex/config.toml.
+# Replace OWNER and REVISION with the published repository before distributing.
+# For local dev, set args to ["--from", "C:/Users/Rishi Kanth/podcast-flashcards", "podcast-flashcards"]
+# and remove the env table to use the default home.
+
+[mcp_servers.podcast_flashcards]
+command = "uvx"
+args = ["--from", "git+https://github.com/OWNER/podcast-flashcards.git@REVISION", "podcast-flashcards"]
+startup_timeout_sec = 60
+tool_timeout_sec = 180

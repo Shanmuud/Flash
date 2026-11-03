@@ -1,0 +1,14 @@
+{
+  "name": "beginner-student",
+  "level": "beginner",
+  "background": "High-school or early undergrad; little assumed domain knowledge",
+  "interests": ["science", "tech", "explanations"],
+  "cards_per_section": [4, 8],
+  "style": {
+    "analogies": true,
+    "include_numbers": true,
+    "math": "when essential"
+  },
+  "avoid": ["jargon without a definition", "trivia about guests", "sponsor reads"],
+  "language": "en"
+}

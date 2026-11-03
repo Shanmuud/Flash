@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "podcast-flashcards": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/OWNER/podcast-flashcards.git@REVISION",
+        "podcast-flashcards"
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "casual-listener",
+  "level": "beginner-intermediate",
+  "background": "Curious general audience; no assumed STEM degree",
+  "interests": ["ideas", "stories", "tech"],
+  "cards_per_section": [2, 4],
+  "style": {
+    "analogies": true,
+    "include_numbers": false,
+    "math": "avoid"
+  },
+  "avoid": ["dense notation", "trivia about guests", "sponsor reads"],
+  "language": "en"
+}
