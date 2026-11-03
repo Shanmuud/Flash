@@ -36,6 +36,7 @@ So no API key is needed, and it works with any model.
 | `src/podcast_flashcards/templates/`, `src/podcast_flashcards/static/` | **cursor** |
 | `integrations/claude-code/`, `integrations/codex/`, `integrations/cursor/` | **cursor** |
 | `tests/test_render_*.py` | **cursor** |
+| `research/` (read-only for builders) | **codex** (researcher) |
 | `README.md`, `CONTRACT.md`, `fixtures/` | **orchestrator** |
 
 Shared seam: `server.py` imports `render.render_deck(deck_dict, out_dir) -> Path` (the path of index.html) and `render.render_index(library_dir) -> Path`. Cursor implements those two functions with exactly these signatures.
