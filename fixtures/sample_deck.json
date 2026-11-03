@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "slug": "sample-alphago",
+  "title": "Sample: Building AlphaGo from scratch",
+  "video": {
+    "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    "id": "dQw4w9WgXcQ",
+    "channel": "Sample Channel",
+    "duration_s": 7200,
+    "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+  },
+  "created": "2026-11-04",
+  "profile_used": "default",
+  "sections": [
+    {
+      "title": "Monte Carlo Tree Search",
+      "start_s": 497,
+      "cards": [
+        {
+          "id": "mcts-1",
+          "q": "What are the three steps of one MCTS simulation in AlphaZero?",
+          "a": "1. **Select**: walk down the tree with PUCT.\n2. **Expand + evaluate**: run the network once at the leaf to get $(p, v)$.\n3. **Backup**: add $v$ up the path, flipping its sign each ply.",
+          "kind": "how",
+          "t_s": 520,
+          "tags": ["mcts"]
+        },
+        {
+          "id": "mcts-2",
+          "q": "In the PUCT rule, which quantity comes from the network and which live in the tree?",
+          "a": "The prior $P(s,a)$ comes from the network. $Q(s,a)$, $N(s)$ and $N(s,a)$ are tree statistics.\n\n$$U(s,a) = c_{puct} P(s,a) \\frac{\\sqrt{N(s)}}{1+N(s,a)}$$",
+          "kind": "formula",
+          "tags": ["mcts", "puct"]
+        },
+        {
+          "id": "mcts-3",
+          "q": "Why can a near-zero prior make search miss a winning move?",
+          "a": "Exploration is proportional to $P(s,a)$, so a move with a tiny prior is almost never selected, and its value is never discovered. That's AlphaGo's Move 78 problem.",
+          "kind": "why"
+        }
+      ]
+    },
+    {
+      "title": "Self-play",
+      "start_s": 3633,
+      "cards": [
+        {
+          "id": "self-play-1",
+          "q": "What is the policy training target in AlphaZero self-play?",
+          "a": "The MCTS visit-count distribution $\\pi(a) \\propto N(a)^{1/\\tau}$, not the move that was played.",
+          "kind": "concept",
+          "t_s": 3700
+        },
+        {
+          "id": "self-play-2",
+          "q": "Roughly how many legal moves per turn and turns per game does Go have?",
+          "a": "About 250–361 moves per turn and about 150–300 turns, so brute-force search is hopeless.",
+          "kind": "number"
+        }
+      ]
+    }
+  ]
+}
