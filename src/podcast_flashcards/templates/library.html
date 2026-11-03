@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcard library</title>
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="ident">
+      <p class="kicker">podcast-flashcards</p>
+      <h1>Library</h1>
+      <p class="meta"><span>{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</span></p>
+    </div>
+    <button type="button" class="btn ghost" id="theme-btn">Dark</button>
+  </header>
+
+  {% if not decks %}
+  <p class="empty">No decks yet. Save a deck to <code>decks/&lt;slug&gt;/deck.json</code>.</p>
+  {% else %}
+  <ul class="library">
+    {% for d in decks %}
+    <li>
+      <a class="lib-card" href="{{ d.href }}">
+        {% if d.thumbnail %}
+        <img src="{{ d.thumbnail }}" alt="">
+        {% endif %}
+        <span>
+          <strong>{{ d.title }}</strong>
+          <em>{{ d.cards }} cards{% if d.created %} · {{ d.created }}{% endif %}</em>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <script src="{{ static_prefix }}/app.js"></script>
+</body>
+</html>

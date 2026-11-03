@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ deck.title }}</title>
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+</head>
+<body>
+  <header class="top">
+    <div class="ident">
+      <p class="kicker">{{ video.channel or "podcast-flashcards" }}</p>
+      <h1>{{ deck.title }}</h1>
+      <p class="meta">
+        <span>{{ n_cards }} card{{ "" if n_cards == 1 else "s" }}</span>
+        {% if deck.created %}<span>{{ deck.created }}</span>{% endif %}
+        <span id="due-today" class="due">due today: 0</span>
+      </p>
+    </div>
+    {% if video.thumbnail %}
+    <a class="thumb" href="{{ video.url }}" {% if video.url %}target="_blank" rel="noopener"{% endif %}>
+      <img src="{{ video.thumbnail }}" alt="Video thumbnail">
+    </a>
+    {% endif %}
+  </header>
+
+  <div class="toolbar">
+    <div class="export" role="group" aria-label="Export">
+      <a class="btn" href="flashcards.apkg" download>Anki .apkg</a>
+      <a class="btn" href="flashcards.md" download>Markdown</a>
+      <a class="btn" href="transcript.md" download>Transcript</a>
+      <button type="button" class="btn" id="copy-transcript">Copy transcript</button>
+    </div>
+    <div class="toolbar-right">
+      <button type="button" class="btn accent" id="review-btn">Review mode</button>
+      <button type="button" class="btn ghost" id="theme-btn">Dark</button>
+    </div>
+  </div>
+
+  {% for section in sections %}
+  <section class="section" data-section="{{ loop.index0 }}" id="s-{{ loop.index }}">
+    <div class="section-head">
+      <h2>{{ section.title }}</h2>
+      <div class="section-actions">
+        <a class="jump" href="{{ section.watch_url }}">Jump to this section on YouTube</a>
+        <button type="button" class="btn ghost show-answers" aria-pressed="false">Show answers</button>
+      </div>
+    </div>
+    <ol class="cards">
+      {% for card in section.cards %}
+      <li class="card" data-id="{{ card.id }}" data-kind="{{ card.kind or '' }}">
+        <div class="card-n">{{ card.n }}</div>
+        <div class="card-body">
+          <div class="q md">{{ card.q }}</div>
+          <div class="a md hidden">{{ card.a }}</div>
+        </div>
+        <div class="card-side">
+          <button type="button" class="plus" aria-label="Reveal answer" aria-expanded="false">+</button>
+          {% if card.watch_url %}
+          <a class="ts" href="{{ card.watch_url }}">↗</a>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
+
+  <div id="review" class="review hidden" role="dialog" aria-modal="true" aria-labelledby="review-q">
+    <div class="review-inner">
+      <p class="review-kicker"><span id="review-progress"></span> · <span id="review-section"></span></p>
+      <div id="review-q" class="q md"></div>
+      <div id="review-a" class="a md hidden"></div>
+      <p class="review-hint">Space reveals · 1 again · 2 good</p>
+      <div class="review-actions">
+        <button type="button" class="btn" id="review-reveal">Reveal</button>
+        <button type="button" class="btn" id="review-again" hidden>1 · Again</button>
+        <button type="button" class="btn accent" id="review-good" hidden>2 · Good</button>
+        <button type="button" class="btn ghost" id="review-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>
+  <script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
+  <script type="application/json" id="transcript-data">{{ transcript | tojson }}</script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+  <script src="{{ static_prefix }}/app.js"></script>
+</body>
+</html>
