@@ -189,7 +189,10 @@ def normalize(deck: dict, profile_name: str | None = None, today: str | None = N
         return deck
     d = json.loads(json.dumps(deck))  # deep copy, JSON-only
     d.setdefault("schema", SCHEMA_VERSION)
-    if not d.get("slug") and _nonempty_str(d.get("title")):
+    slug = d.get("slug")
+    if isinstance(slug, str) and slug.strip() and not SLUG_RE.match(slug):
+        d["slug"] = slugify(slug)  # e.g. "If-UPI-Is-Free" -> "if-upi-is-free"
+    elif not slug and _nonempty_str(d.get("title")):
         d["slug"] = slugify(d["title"])
     d.setdefault("created", today or _dt.date.today().isoformat())
     if profile_name and not d.get("profile_used"):

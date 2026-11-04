@@ -7,34 +7,26 @@
   <link rel="stylesheet" href="{{ static_prefix }}/style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="ident">
-      <p class="kicker">podcast-flashcards</p>
-      <h1>Library</h1>
-      <p class="meta"><span>{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</span></p>
-    </div>
-    <button type="button" class="btn ghost" id="theme-btn">Dark</button>
+<main class="page">
+  <header class="masthead">
+    <p class="meta caps">Podcast flashcards · {{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</p>
+    <h1>Library</h1>
   </header>
 
   {% if not decks %}
-  <p class="empty">No decks yet. Save a deck to <code>decks/&lt;slug&gt;/deck.json</code>.</p>
+  <p class="empty">No decks yet. Ask your agent to make flashcards from a YouTube video.</p>
   {% else %}
-  <ul class="library">
+  <ol class="library">
     {% for d in decks %}
     <li>
-      <a class="lib-card" href="{{ d.href }}">
-        {% if d.thumbnail %}
-        <img src="{{ d.thumbnail }}" alt="">
-        {% endif %}
-        <span>
-          <strong>{{ d.title }}</strong>
-          <em>{{ d.cards }} cards{% if d.created %} · {{ d.created }}{% endif %}</em>
-        </span>
-      </a>
+      <p class="meta caps">{{ d.meta }}</p>
+      <a class="lib-title" href="{{ d.href }}" title="{{ d.full_title }}">{{ d.title }}</a>
+      {% if d.subtitle %}<p class="subtitle">{{ d.subtitle }}</p>{% endif %}
+      {% if d.channel %}<p class="channel">{{ d.channel }}</p>{% endif %}
     </li>
     {% endfor %}
-  </ul>
+  </ol>
   {% endif %}
-  <script src="{{ static_prefix }}/app.js"></script>
+</main>
 </body>
 </html>

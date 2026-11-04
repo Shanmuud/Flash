@@ -75,6 +75,24 @@ def test_fetch_video_caches_transcript(home, fake_fetch):
     assert len(fake_fetch) == 2
 
 
+def test_fetch_video_always_returns_a_lowercase_slug(home, monkeypatch):
+    def fetch(url, max_chars=12000, langs=("en",)):
+        res = T.build_result(INFO, VTT, url, max_chars)
+        res["slug"] = "If-UPI-Is-Free"  # what the last real run handed back
+        return res
+
+    monkeypatch.setattr(T, "fetch", fetch)
+    res = S.fetch_video("https://youtu.be/dQw4w9WgXcQ")
+    assert res["slug"] == "if-upi-is-free"
+    assert Path(res["transcript_path"]).parent.name == "if-upi-is-free"
+    deck = {"slug": res["slug"], "title": res["title"], "video": res["video"],
+            "sections": [{"title": "Intro", "start_s": 0,
+                          "cards": [{"q": "Q?", "a": "A.", "kind": "concept"}]}]}
+    assert S.save_deck(deck)["ok"] is True
+    # an agent that echoes a capitalised slug is still accepted
+    assert S.save_deck(dict(deck, slug="If-UPI-Is-Free"))["slug"] == "if-upi-is-free"
+
+
 def test_fetch_video_error_propagates(home, monkeypatch):
     def boom(url, max_chars=12000, langs=("en",)):
         raise T.TranscriptError("no en captions (manual or automatic) for this video")

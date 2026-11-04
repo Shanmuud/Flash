@@ -84,8 +84,11 @@ def fetch_video(url: str, max_chars_per_section: int = 12000) -> dict:
     max_chars = max(2000, int(max_chars_per_section))
     cached = _cached_fetch(url, max_chars)
     if cached:
+        cached["slug"] = deckmod.slugify(cached.get("slug") or cached.get("title") or "")
         return cached
     result = tmod.fetch(url, max_chars=max_chars)  # raises TranscriptError (shown to the agent)
+    # Always hand the agent a slug that save_deck accepts (lowercase [a-z0-9-]).
+    result["slug"] = deckmod.slugify(result.get("slug") or result.get("title") or "")
     out_dir = deckmod.deck_dir(result["slug"])
     out_dir.mkdir(parents=True, exist_ok=True)
     tpath = out_dir / "transcript.md"

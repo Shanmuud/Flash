@@ -118,6 +118,12 @@ def test_normalize_fills_defaults_without_overriding(sample):
     assert D.normalize(sample) == sample  # a complete deck is unchanged
 
 
+def test_normalize_repairs_an_invalid_slug(sample):
+    sample["slug"] = "If-UPI-Is-Free, Who Pays"
+    d = D.normalize(sample)
+    assert d["slug"] == "if-upi-is-free-who-pays" and D.validate(d) == []
+
+
 def test_save_load_list_roundtrip(sample, tmp_path):
     path = D.save_deck(sample, home=tmp_path)
     assert path == tmp_path / "decks" / "sample-alphago" / "deck.json"

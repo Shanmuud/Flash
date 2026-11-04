@@ -4,61 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ deck.title }}</title>
-  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="ident">
-      <p class="kicker">{{ video.channel or "podcast-flashcards" }}</p>
-      <h1>{{ deck.title }}</h1>
-      <p class="meta">
-        <span>{{ n_cards }} card{{ "" if n_cards == 1 else "s" }}</span>
-        {% if deck.created %}<span>{{ deck.created }}</span>{% endif %}
-        <span id="due-today" class="due">due today: 0</span>
-      </p>
-    </div>
+<main class="page">
+  <header class="masthead">
+    {% if library_href %}
+    <a class="back caps" href="{{ library_href }}">&larr; Library</a>
+    {% endif %}
+    <p class="meta caps">{{ meta }}</p>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
+    {% if video.channel %}<p class="channel">{{ video.channel }}</p>{% endif %}
+
     {% if video.thumbnail %}
-    <a class="thumb" href="{{ video.url }}" {% if video.url %}target="_blank" rel="noopener"{% endif %}>
-      <img src="{{ video.thumbnail }}" alt="Video thumbnail">
+    <a class="video" href="{{ video.url or '#' }}" target="_blank" rel="noopener" aria-label="Watch the video">
+      <img src="{{ video.thumbnail }}" alt="">
+      <span class="play" aria-hidden="true"></span>
     </a>
     {% endif %}
+
+    <nav class="downloads">
+      <span class="caps">Download</span>
+      <a href="flashcards.apkg" download>Anki deck</a>
+      <a href="flashcards.md" download>Markdown</a>
+      <a href="transcript.md" download>Transcript</a>
+      <a href="#" id="copy-transcript">Copy transcript</a>
+      <a href="#review" id="review-link">Review</a>
+    </nav>
   </header>
 
-  <div class="toolbar">
-    <div class="export" role="group" aria-label="Export">
-      <a class="btn" href="flashcards.apkg" download>Anki .apkg</a>
-      <a class="btn" href="flashcards.md" download>Markdown</a>
-      <a class="btn" href="transcript.md" download>Transcript</a>
-      <button type="button" class="btn" id="copy-transcript">Copy transcript</button>
-    </div>
-    <div class="toolbar-right">
-      <button type="button" class="btn accent" id="review-btn">Review mode</button>
-      <button type="button" class="btn ghost" id="theme-btn">Dark</button>
-    </div>
-  </div>
-
   {% for section in sections %}
-  <section class="section" data-section="{{ loop.index0 }}" id="s-{{ loop.index }}">
+  <section class="section" id="s-{{ loop.index }}">
     <div class="section-head">
-      <h2>{{ section.title }}</h2>
-      <div class="section-actions">
-        <a class="jump" href="{{ section.watch_url }}">Jump to this section on YouTube</a>
-        <button type="button" class="btn ghost show-answers" aria-pressed="false">Show answers</button>
+      <div>
+        {% if section.watch_url %}
+        <a class="ts" href="{{ section.watch_url }}" target="_blank" rel="noopener">{{ section.ts }} &#8599;</a>
+        {% endif %}
+        <h2>{{ section.title }}</h2>
       </div>
+      <button type="button" class="toggle caps" aria-pressed="false">Show answers</button>
     </div>
     <ol class="cards">
       {% for card in section.cards %}
-      <li class="card" data-id="{{ card.id }}" data-kind="{{ card.kind or '' }}">
-        <div class="card-n">{{ card.n }}</div>
-        <div class="card-body">
-          <div class="q md">{{ card.q }}</div>
-          <div class="a md hidden">{{ card.a }}</div>
+      <li class="card" data-id="{{ card.id }}">
+        <div class="row" role="button" tabindex="0" aria-expanded="false">
+          <span class="n">{{ card.n }}</span>
+          <div class="q">{{ card.q_html }}</div>
+          <span class="mark" aria-hidden="true"></span>
         </div>
-        <div class="card-side">
-          <button type="button" class="plus" aria-label="Reveal answer" aria-expanded="false">+</button>
+        <div class="a">
+          {{ card.a_html }}
           {% if card.watch_url %}
-          <a class="ts" href="{{ card.watch_url }}">↗</a>
+          <a class="ts card-ts" href="{{ card.watch_url }}" target="_blank" rel="noopener">&#8599; {{ card.ts }}</a>
           {% endif %}
         </div>
       </li>
@@ -66,28 +65,30 @@
     </ol>
   </section>
   {% endfor %}
+</main>
 
-  <div id="review" class="review hidden" role="dialog" aria-modal="true" aria-labelledby="review-q">
-    <div class="review-inner">
-      <p class="review-kicker"><span id="review-progress"></span> · <span id="review-section"></span></p>
-      <div id="review-q" class="q md"></div>
-      <div id="review-a" class="a md hidden"></div>
-      <p class="review-hint">Space reveals · 1 again · 2 good</p>
-      <div class="review-actions">
-        <button type="button" class="btn" id="review-reveal">Reveal</button>
-        <button type="button" class="btn" id="review-again" hidden>1 · Again</button>
-        <button type="button" class="btn accent" id="review-good" hidden>2 · Good</button>
-        <button type="button" class="btn ghost" id="review-close">Close</button>
-      </div>
+<div id="review" class="review" hidden role="dialog" aria-modal="true" aria-label="Review">
+  <div class="page">
+    <div class="review-top">
+      <p class="caps" id="review-progress"></p>
+      <button type="button" class="caps plain" id="review-close">esc &times;</button>
     </div>
+    <p class="caps review-section" id="review-section"></p>
+    <div id="review-q" class="review-q"></div>
+    <div id="review-a" class="review-a" hidden></div>
+    <p class="review-actions">
+      <button type="button" class="plain" id="review-reveal">show answer (space)</button>
+      <button type="button" class="plain" id="review-again" hidden>again (1)</button>
+      <button type="button" class="plain" id="review-good" hidden>good (2)</button>
+    </p>
   </div>
+</div>
 
-  <script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>
-  <script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
-  <script type="application/json" id="transcript-data">{{ transcript | tojson }}</script>
-  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
-  <script src="{{ static_prefix }}/app.js"></script>
+<script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>
+<script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
+<script type="application/json" id="transcript-data">{{ transcript | tojson }}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+<script defer src="{{ static_prefix }}/app.js"></script>
 </body>
 </html>

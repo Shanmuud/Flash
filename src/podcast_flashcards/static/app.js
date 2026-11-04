@@ -1,212 +1,173 @@
 (function () {
-  const slugEl = document.getElementById("deck-slug");
-  const dataEl = document.getElementById("deck-data");
-  const slug = slugEl ? JSON.parse(slugEl.textContent) : "";
-  const cards = dataEl ? JSON.parse(dataEl.textContent) : [];
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const readJSON = (id, fallback) => {
+    const el = $(id);
+    try { return el ? JSON.parse(el.textContent) : fallback; } catch (_) { return fallback; }
+  };
+  const slug = readJSON("deck-slug", "");
+  const cards = readJSON("deck-data", []);
 
-  function renderMd(el) {
-    if (!el) return;
-    const src = el.textContent;
-    if (window.marked) {
-      el.innerHTML = window.marked.parse(src, { async: false });
-    }
-    if (window.renderMathInElement) {
+  // ------------------------------------------------------------- math
+  function typeset(el) {
+    if (el && window.renderMathInElement) {
       window.renderMathInElement(el, {
         delimiters: [
+          { left: "\\[", right: "\\]", display: true },
           { left: "$$", right: "$$", display: true },
-          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
         ],
         throwOnError: false,
       });
     }
   }
-  document.querySelectorAll(".md").forEach(renderMd);
+  typeset(document.querySelector(".page"));
 
+  // ------------------------------------------------------------ cards
+  function setOpen(card, open) {
+    card.classList.toggle("open", open);
+    const row = card.querySelector(".row");
+    if (row) row.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function syncToggle(section) {
+    const btn = section.querySelector(".toggle");
+    if (!btn) return;
+    const all = section.querySelectorAll(".card");
+    const open = section.querySelectorAll(".card.open");
+    const allOpen = all.length > 0 && open.length === all.length;
+    btn.textContent = allOpen ? "Hide answers" : "Show answers";
+    btn.setAttribute("aria-pressed", allOpen ? "true" : "false");
+  }
   document.querySelectorAll(".card").forEach((card) => {
-    const plus = card.querySelector(".plus");
-    const answer = card.querySelector(".a");
-    if (!plus || !answer) return;
-    plus.addEventListener("click", () => {
-      const open = answer.classList.toggle("hidden") === false;
-      card.classList.toggle("open", open);
-      plus.setAttribute("aria-expanded", open ? "true" : "false");
+    const row = card.querySelector(".row");
+    const flip = (ev) => {
+      if (ev.target.closest("a")) return; // links inside a question still work
+      setOpen(card, !card.classList.contains("open"));
+      syncToggle(card.closest(".section"));
+    };
+    row.addEventListener("click", flip);
+    row.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flip(ev); }
     });
   });
-
-  document.querySelectorAll(".show-answers").forEach((btn) => {
+  document.querySelectorAll(".toggle").forEach((btn) => {
     btn.addEventListener("click", () => {
       const section = btn.closest(".section");
       const on = btn.getAttribute("aria-pressed") !== "true";
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-      btn.textContent = on ? "Hide answers" : "Show answers";
-      section.querySelectorAll(".card").forEach((card) => {
-        const answer = card.querySelector(".a");
-        const plus = card.querySelector(".plus");
-        answer.classList.toggle("hidden", !on);
-        card.classList.toggle("open", on);
-        if (plus) plus.setAttribute("aria-expanded", on ? "true" : "false");
-      });
+      section.querySelectorAll(".card").forEach((c) => setOpen(c, on));
+      syncToggle(section);
     });
   });
 
-  const copyBtn = document.getElementById("copy-transcript");
-  if (copyBtn) {
-    copyBtn.addEventListener("click", async () => {
-      const raw = document.getElementById("transcript-data");
-      const text = raw ? JSON.parse(raw.textContent || '""') : "";
+  // --------------------------------------------------- copy transcript
+  const copy = $("copy-transcript");
+  if (copy) {
+    copy.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      const text = readJSON("transcript-data", "");
       try {
         await navigator.clipboard.writeText(text);
-        copyBtn.textContent = "Copied";
-        setTimeout(() => { copyBtn.textContent = "Copy transcript"; }, 1200);
+        copy.textContent = text ? "Copied" : "No transcript";
       } catch (_) {
-        copyBtn.textContent = "Copy failed";
+        copy.textContent = "Copy failed";
       }
+      setTimeout(() => { copy.textContent = "Copy transcript"; }, 1400);
     });
   }
 
-  const themeBtn = document.getElementById("theme-btn");
-  const dark = localStorage.getItem("pf-theme") === "dark"
-    || (!localStorage.getItem("pf-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
-  if (themeBtn) {
-    themeBtn.textContent = dark ? "Light" : "Dark";
-    themeBtn.addEventListener("click", () => {
-      const next = !document.documentElement.classList.contains("dark");
-      document.documentElement.classList.toggle("dark", next);
-      localStorage.setItem("pf-theme", next ? "dark" : "light");
-      themeBtn.textContent = next ? "Light" : "Dark";
-    });
-  }
-
-  // SM-2-lite: Again resets to due now; Good sets 1 day then ease-multiplied days.
+  // ------------------------------------------- review: SM-2-lite schedule
+  // Again: due now, ease -0.2 (min 1.3). Good: 1 day, then interval * ease days.
   const DAY = 86400000;
-  function storeKey(id) { return `pf:${slug}:${id}`; }
-  function loadItem(id) {
-    try { return JSON.parse(localStorage.getItem(storeKey(id)) || "null"); }
-    catch (_) { return null; }
+  const key = (id) => `pf:${slug}:${id}`;
+  const store = {
+    get(id) { try { return JSON.parse(localStorage.getItem(key(id)) || "null"); } catch (_) { return null; } },
+    set(id, v) { try { localStorage.setItem(key(id), JSON.stringify(v)); } catch (_) { /* private mode */ } },
+  };
+  const fresh = () => ({ n: 0, ease: 2.5, interval: 0, due: 0 });
+  const isDue = (item, now) => !item || (item.due || 0) <= now;
+  const again = (it, now) => ({ n: 0, ease: Math.max(1.3, (it.ease || 2.5) - 0.2), interval: 0, due: now });
+  function good(it, now) {
+    const interval = it.n >= 1 ? Math.max(1, Math.round((it.interval || 1) * (it.ease || 2.5))) : 1;
+    return { n: (it.n || 0) + 1, ease: (it.ease || 2.5) + 0.1, interval, due: now + interval * DAY };
   }
-  function saveItem(id, item) {
-    localStorage.setItem(storeKey(id), JSON.stringify(item));
-  }
-  function defaultItem() {
-    return { n: 0, ease: 2.5, interval: 0, due: 0 };
-  }
-  function isDue(item, now) {
-    if (!item) return true;
-    return (item.due || 0) <= now;
-  }
-  function again(item, now) {
-    return {
-      n: 0,
-      ease: Math.max(1.3, (item.ease || 2.5) - 0.2),
-      interval: 0,
-      due: now,
-    };
-  }
-  function good(item, now) {
-    const n = (item.n || 0) + 1;
-    let interval = 1;
-    if (item.n >= 1) interval = Math.max(1, Math.round((item.interval || 1) * (item.ease || 2.5)));
-    return {
-      n,
-      ease: (item.ease || 2.5) + 0.1,
-      interval,
-      due: now + interval * DAY,
-    };
-  }
-  function dueCount(now) {
-    return cards.filter((c) => isDue(loadItem(c.id) || defaultItem(), now)).length;
-  }
-  function refreshDue() {
-    const el = document.getElementById("due-today");
-    if (el) el.textContent = `due today: ${dueCount(Date.now())}`;
-  }
-  refreshDue();
+  const dueCards = () => { const now = Date.now(); return cards.filter((c) => isDue(store.get(c.id), now)); };
 
-  const review = document.getElementById("review");
-  const reviewBtn = document.getElementById("review-btn");
-  if (!review || !reviewBtn || !cards.length) return;
+  const link = $("review-link");
+  const review = $("review");
+  function refreshLink() {
+    if (link) link.textContent = cards.length ? `Review (${dueCards().length} due)` : "Review";
+  }
+  refreshLink();
+  if (!link || !review || !cards.length) return;
 
   let queue = [];
   let current = null;
   let revealed = false;
+  let done = 0;
 
-  function dueQueue() {
-    const now = Date.now();
-    return cards.filter((c) => isDue(loadItem(c.id) || defaultItem(), now));
-  }
-  function showCard() {
+  function show() {
     revealed = false;
-    const q = document.getElementById("review-q");
-    const a = document.getElementById("review-a");
-    const reveal = document.getElementById("review-reveal");
-    const againBtn = document.getElementById("review-again");
-    const goodBtn = document.getElementById("review-good");
+    const q = $("review-q"), a = $("review-a");
+    $("review-again").hidden = true;
+    $("review-good").hidden = true;
+    a.hidden = true;
     if (!current) {
-      q.textContent = "Caught up — nothing due today.";
-      a.classList.add("hidden");
-      document.getElementById("review-progress").textContent = "";
-      document.getElementById("review-section").textContent = "";
-      reveal.hidden = true;
-      againBtn.hidden = true;
-      goodBtn.hidden = true;
+      $("review-progress").textContent = `${done} reviewed · 0 due`;
+      $("review-section").textContent = "";
+      q.innerHTML = '<p class="done">Nothing is due. Come back tomorrow.</p>';
+      $("review-reveal").hidden = true;
       return;
     }
-    q.textContent = current.q;
-    a.textContent = current.a;
-    a.classList.add("hidden");
-    renderMd(q);
-    renderMd(a);
-    document.getElementById("review-progress").textContent =
-      `${cards.length - queue.length}/${cards.length} · ${dueCount(Date.now())} due`;
-    document.getElementById("review-section").textContent = current.section || "";
-    reveal.hidden = false;
-    againBtn.hidden = true;
-    goodBtn.hidden = true;
+    $("review-progress").textContent = `${done + 1} / ${done + queue.length + 1} · ${dueCards().length} due`;
+    $("review-section").textContent = current.section || "";
+    q.innerHTML = current.q_html;
+    a.innerHTML = current.a_html;
+    typeset(q); typeset(a);
+    $("review-reveal").hidden = false;
   }
   function reveal() {
-    if (!current) return;
+    if (!current || revealed) return;
     revealed = true;
-    document.getElementById("review-a").classList.remove("hidden");
-    document.getElementById("review-reveal").hidden = true;
-    document.getElementById("review-again").hidden = false;
-    document.getElementById("review-good").hidden = false;
+    $("review-a").hidden = false;
+    $("review-reveal").hidden = true;
+    $("review-again").hidden = false;
+    $("review-good").hidden = false;
   }
   function grade(fn) {
     if (!current || !revealed) return;
-    const now = Date.now();
-    const prev = loadItem(current.id) || defaultItem();
-    saveItem(current.id, fn(prev, now));
+    store.set(current.id, fn(store.get(current.id) || fresh(), Date.now()));
+    if (fn === again) queue.push(current); // see it again this session
+    else done += 1;
     current = queue.shift() || null;
-    refreshDue();
-    showCard();
+    show();
   }
-  function openReview() {
-    queue = dueQueue();
+  function open(ev) {
+    if (ev) ev.preventDefault();
+    queue = dueCards();
+    done = 0;
     current = queue.shift() || null;
-    review.classList.remove("hidden");
-    showCard();
+    review.hidden = false;
+    document.body.style.overflow = "hidden";
+    show();
   }
-  function closeReview() {
-    review.classList.add("hidden");
-    refreshDue();
+  function close() {
+    review.hidden = true;
+    document.body.style.overflow = "";
+    refreshLink();
+    if (location.hash === "#review") history.replaceState(null, "", location.pathname + location.search);
   }
 
-  reviewBtn.addEventListener("click", openReview);
-  document.getElementById("review-close").addEventListener("click", closeReview);
-  document.getElementById("review-reveal").addEventListener("click", reveal);
-  document.getElementById("review-again").addEventListener("click", () => grade(again));
-  document.getElementById("review-good").addEventListener("click", () => grade(good));
-
+  link.addEventListener("click", open);
+  $("review-close").addEventListener("click", close);
+  $("review-reveal").addEventListener("click", reveal);
+  $("review-again").addEventListener("click", () => grade(again));
+  $("review-good").addEventListener("click", () => grade(good));
   document.addEventListener("keydown", (ev) => {
-    if (review.classList.contains("hidden")) return;
-    if (ev.key === "Escape") { closeReview(); return; }
-    if (ev.key === " " || ev.code === "Space") {
-      ev.preventDefault();
-      if (!revealed) reveal();
-      return;
-    }
+    if (review.hidden) return;
+    if (ev.key === "Escape") { close(); return; }
+    if (ev.key === " " || ev.code === "Space") { ev.preventDefault(); reveal(); return; }
     if (ev.key === "1") grade(again);
     if (ev.key === "2") grade(good);
   });
+  if (location.hash === "#review") open();
 })();
