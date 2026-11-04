@@ -32,8 +32,8 @@ So no API key is needed, and it works with any model.
 | `src/podcast_flashcards/profile.py`: user profile load/merge | **opus** |
 | `src/podcast_flashcards/export_anki.py`, `export_md.py` | **opus** |
 | `pyproject.toml`, `tests/test_core_*.py` | **opus** |
-| `src/podcast_flashcards/render.py`: deck.json → HTML site | **cursor** |
-| `src/podcast_flashcards/templates/`, `src/podcast_flashcards/static/` | **cursor** |
+| `src/podcast_flashcards/render.py`: deck.json → HTML site | **opus** (v0.2 redesign; was cursor) |
+| `src/podcast_flashcards/templates/`, `src/podcast_flashcards/static/` | **opus** (v0.2 redesign; was cursor) |
 | `integrations/claude-code/`, `integrations/codex/`, `integrations/cursor/` | **cursor** |
 | `tests/test_render_*.py` | **cursor** |
 | `research/` (read-only for builders) | **codex** (researcher) |
