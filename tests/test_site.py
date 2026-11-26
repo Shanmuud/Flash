@@ -1,0 +1,74 @@
+import base64
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from podcast_flashcards.install_snippets import cursor_deeplink, mcp_snippets
+from podcast_flashcards.site import build_site, paths_with_transcript
+
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample_deck.json"
+INTEL_SLUG = "what-will-computer-chips-look-like-in-2045"
+
+
+@pytest.fixture
+def mini_library(tmp_path):
+    deck = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    deck_dir = tmp_path / "decks" / deck["slug"]
+    deck_dir.mkdir(parents=True)
+    (deck_dir / "deck.json").write_text(json.dumps(deck), encoding="utf-8")
+    (deck_dir / "transcript.md").write_text(
+        "[0:01] [Host] Sample line for quotes.\n[8:17] We start from board playouts.\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_site_excludes_transcript(mini_library, tmp_path):
+    out = build_site(tmp_path / "dist", mini_library)
+    assert paths_with_transcript(out) == []
+    assert not any("deck.backup" in str(p) for p in out.rglob("*"))
+    slug = json.loads(FIXTURE.read_text())["slug"]
+    assert (out / slug / "index.html").is_file()
+    assert (out / slug / "how.html").is_file()
+    assert (out / slug / "flashcards.apkg").is_file()
+    assert not (out / slug / "transcript.md").is_file()
+
+
+def test_site_links_resolve(mini_library, tmp_path):
+    out = build_site(tmp_path / "dist", mini_library)
+    index = (out / "index.html").read_text(encoding="utf-8")
+    hrefs = re.findall(r'href="([^"#]+)"', index)
+    for href in hrefs:
+        if href.startswith(("http", "cursor:")):
+            continue
+        assert (out / href).is_file(), href
+
+
+def test_install_page_snippets(mini_library, tmp_path):
+    out = build_site(tmp_path / "dist", mini_library)
+    html = (out / "install" / "index.html").read_text(encoding="utf-8")
+    snips = mcp_snippets("OWNER/podcast-flashcards", "main")
+    assert snips["claude"] in html
+    assert "podcast_flashcards" in html or "podcast-flashcards" in html
+    assert "[mcp_servers.podcast_flashcards]" in html
+    assert "git+https://github.com/OWNER/podcast-flashcards.git" in html
+    assert "make flashcards from" in html
+
+
+def test_cursor_deeplink_decodes():
+    cfg = {"mcpServers": {"podcast-flashcards": {"command": "uvx", "args": ["podcast-flashcards"]}}}
+    link = cursor_deeplink(cfg)
+    assert link.startswith("cursor://anysphere.cursor-deeplink/mcp/install?")
+    b64 = link.split("config=", 1)[1]
+    pad = "=" * (-len(b64) % 4)
+    decoded = json.loads(base64.urlsafe_b64decode(b64 + pad))
+    assert decoded == cfg
+
+
+def test_site_only_filter(mini_library, tmp_path):
+    slug = json.loads(FIXTURE.read_text(encoding="utf-8"))["slug"]
+    out = build_site(tmp_path / "dist", mini_library, only_slugs=["other"])
+    assert not (out / slug).is_dir()
+    assert "No decks published yet." in (out / "index.html").read_text(encoding="utf-8")

@@ -11,6 +11,8 @@ import datetime as _dt
 import json
 import re
 import shutil
+import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, List, Mapping, Optional
 
@@ -276,10 +278,67 @@ def flatten_cards(deck: Mapping[str, Any], segs: Optional[List[tuple]] = None) -
     return out
 
 
+_KATEX_VERSION = "0.16.22"
+_KATEX_BASE = f"https://cdn.jsdelivr.net/npm/katex@{_KATEX_VERSION}/dist"
+_KATEX_FILES = (
+    "katex.min.css",
+    "katex.min.js",
+    "contrib/auto-render.min.js",
+)
+
+
+@dataclass(frozen=True)
+class RenderOptions:
+    site: bool = False
+    static_prefix: str = "static"
+    library_href: str | None = None
+    copy_static: bool = True
+    include_transcript_embed: bool = True
+    show_transcript_download: bool = True
+
+
 def _copy_static(dest_dir: Path) -> None:
     """Copy static/ (including fonts/) next to the output so file:// works."""
     if STATIC.is_dir():
         shutil.copytree(STATIC, dest_dir, dirs_exist_ok=True)
+
+
+def _ensure_katex_in_static(static_dir: Path) -> None:
+    """Vendor KaTeX under static/katex/ for published sites (no CDN)."""
+    dest = static_dir / "katex"
+    bundled = STATIC / "katex"
+    if bundled.is_dir() and all((bundled / name.split("/")[-1]).is_file() for name in _KATEX_FILES):
+        shutil.copytree(bundled, dest, dirs_exist_ok=True)
+        return
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in _KATEX_FILES:
+        url = f"{_KATEX_BASE}/{name}"
+        target = dest / Path(name).name
+        if target.is_file() and target.stat().st_size > 100:
+            continue
+        req = urllib.request.Request(url, headers={"User-Agent": "podcast-flashcards/0.1"})
+        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+            if name.endswith(".js"):
+                sub = dest / "contrib"
+                sub.mkdir(exist_ok=True)
+                target = sub / Path(name).name
+            target.write_bytes(resp.read())
+
+
+def _katex_urls(opts: RenderOptions) -> tuple[str, str, str]:
+    if opts.site:
+        p = opts.static_prefix.rstrip("/")
+        return (
+            f"{p}/katex/katex.min.css",
+            f"{p}/katex/katex.min.js",
+            f"{p}/katex/auto-render.min.js",
+        )
+    base = f"https://cdn.jsdelivr.net/npm/katex@{_KATEX_VERSION}/dist"
+    return (
+        f"{base}/katex.min.css",
+        f"{base}/katex.min.js",
+        f"{base}/contrib/auto-render.min.js",
+    )
 
 
 def _read_transcript(out_dir: Path) -> str:
@@ -288,15 +347,25 @@ def _read_transcript(out_dir: Path) -> str:
 
 
 # ------------------------------------------------------------------- pages
-def render_deck(deck_dict: dict, out_dir) -> Path:
+def render_deck(
+    deck_dict: dict,
+    out_dir,
+    *,
+    transcript_text: str | None = None,
+    opts: RenderOptions | None = None,
+) -> Path:
     """Write `<out_dir>/index.html` plus a copy of static assets. Return that path."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    _copy_static(out / "static")
+    opts = opts or RenderOptions()
+    if opts.copy_static:
+        _copy_static(out / "static")
+        if opts.site:
+            _ensure_katex_in_static(out / "static")
 
     video = deck_dict.get("video") or {}
     url = video.get("url") or ""
-    transcript = _read_transcript(out)
+    transcript = transcript_text if transcript_text is not None else _read_transcript(out)
     segs = parse_transcript(transcript)
     sections = []
     for si, section in enumerate(deck_dict.get("sections") or [], start=1):
@@ -324,8 +393,13 @@ def render_deck(deck_dict: dict, out_dir) -> Path:
     n_cards = card_count(deck_dict)
     meta = ["FLASHCARDS", month_label(deck_dict.get("created") or ""),
             f"{n_cards} CARD{'' if n_cards == 1 else 'S'}"]
-    in_library = out.parent.name == "decks"
+    if opts.library_href is not None:
+        library_href = opts.library_href
+    else:
+        in_library = out.parent.name == "decks"
+        library_href = "../../index.html" if in_library else None
 
+    katex_css, katex_js, katex_auto = _katex_urls(opts)
     common = dict(
         deck=deck_dict,
         video=video,
@@ -339,12 +413,19 @@ def render_deck(deck_dict: dict, out_dir) -> Path:
         duration=duration_label(video.get("duration_s")),
         kinds=kind_counts(deck_dict),
         skipped=deck_dict.get("skipped") or [],
-        library_href="../../index.html" if in_library else None,
+        library_href=library_href,
         review_cards=flatten_cards(deck_dict, segs),
-        static_prefix="static",
+        static_prefix=opts.static_prefix,
+        publish_site=opts.site,
+        show_transcript_download=opts.show_transcript_download,
+        include_transcript_embed=opts.include_transcript_embed,
+        katex_css=katex_css,
+        katex_js=katex_js,
+        katex_auto_js=katex_auto,
     )
     env = _env()
-    html = env.get_template("deck.html").render(transcript=transcript, **common)
+    embed_tx = transcript if opts.include_transcript_embed else ""
+    html = env.get_template("deck.html").render(transcript=embed_tx, **common)
     dest = out / "index.html"
     dest.write_text(html, encoding="utf-8")
 
@@ -407,5 +488,38 @@ def render_index(library_dir) -> Path:
         static_prefix="static",
     )
     dest = lib / "index.html"
+    dest.write_text(html, encoding="utf-8")
+    return dest
+
+
+def render_site_index(out_dir: Path, decks: list[dict]) -> Path:
+    """Gallery page for the public static site."""
+    out = Path(out_dir)
+    html = _env().get_template("site_index.html").render(
+        decks=decks,
+        n_decks=len(decks),
+        static_prefix="static",
+    )
+    dest = out / "index.html"
+    dest.write_text(html, encoding="utf-8")
+    return dest
+
+
+def render_install(install_dir: Path, github_repo: str, revision: str) -> Path:
+    from .install_snippets import cursor_deeplink, mcp_snippets
+
+    out = Path(install_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    snippets = mcp_snippets(github_repo, revision)
+    cursor_json = json.loads(snippets["cursor_json"])
+    deeplink = cursor_deeplink(cursor_json)
+    html = _env().get_template("install.html").render(
+        static_prefix="../static",
+        snippets=snippets,
+        deeplink=deeplink,
+        github_repo=github_repo,
+        github_revision=revision,
+    )
+    dest = out / "index.html"
     dest.write_text(html, encoding="utf-8")
     return dest

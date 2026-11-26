@@ -540,3 +540,25 @@ kbd { display: inline-block; padding: 0 6px; font: 12px/1.6 ui-monospace, Consol
   color-scheme: dark;
 }
 :root[data-theme="dark"] body { background-image: none; background-color: var(--desk); }
+
+.site-rows .topics { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.install-page .install-steps { margin: 2rem 0; padding-left: 1.25rem; }
+.install-page .install-steps li { margin: 0.75rem 0; }
+.install-page .install-block { margin: 2.5rem 0; }
+.install-page pre {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.install-page .copy-btn, .install-page .btn {
+  margin-top: 8px;
+  font-family: var(--lining, var(--serif));
+  font-size: 13px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--accent, #1f5f8b);
+}
+.install-page .note { margin-top: 3rem; color: var(--muted); }

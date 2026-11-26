@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Podcast flashcards</title>
+  <link rel="stylesheet" href="{{ static_prefix }}/book.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+</head>
+<body class="library-page site-gallery">
+<header class="masthead">
+  <p class="kicker caps"><span>Podcast flashcards</span><span aria-hidden="true">·</span><span>{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</span>
+    <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
+  <h1>Flashcard decks</h1>
+  <p class="summary">Long-form talks turned into spaced-repetition cards — mechanisms, not summaries.
+    <a href="install/index.html">Make your own</a>.</p>
+</header>
+<main class="page">
+  {% if not decks %}
+  <p class="empty">No decks published yet.</p>
+  {% else %}
+  <ol class="library site-rows">
+    {% for d in decks %}
+    <li>
+      <a href="{{ d.href }}" title="{{ d.full_title }}">
+        <div class="lib-body">
+          <p class="meta caps">{{ d.date_label }} · {{ d.cards }} card{{ "" if d.cards == 1 else "s" }}</p>
+          <span class="lib-title">{{ d.title }}</span>
+          {% if d.subtitle %}<p class="subtitle">{{ d.subtitle }}</p>{% endif %}
+          {% if d.topics_line %}<p class="topics">{{ d.topics_line }}</p>{% endif %}
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</main>
+<script defer src="{{ static_prefix }}/theme.js"></script>
+</body>
+</html>

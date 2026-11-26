@@ -267,9 +267,14 @@ def main(argv: list[str] | None = None) -> None:
     if args and args[0] in ("--version", "-V"):
         print(f"podcast-flashcards {__version__}")
         return
+    if args and args[0] == "site":
+        from .site import build_site_cli
+
+        raise SystemExit(build_site_cli(args[1:]))
     if args and args[0] in ("--help", "-h"):
         print("podcast-flashcards: MCP server (stdio). Add it to your MCP client; "
               f"library: {profmod.home_dir()} (set {profmod.ENV_HOME} to change).")
+        print("  podcast-flashcards site <out_dir> [--library PATH] [--only SLUG]")
         return
     mcp.run()
 

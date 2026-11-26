@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make your own decks</title>
+  <link rel="stylesheet" href="{{ static_prefix }}/book.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+</head>
+<body class="install-page">
+<main class="page">
+  <header class="masthead">
+    <p class="kicker caps"><a class="back" href="../index.html">&larr; All decks</a>
+      <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
+    <h1>Make your own decks</h1>
+    <p class="summary">Three steps: your AI agent fetches the video and writes the cards; the tool checks quotes and builds the pages.</p>
+  </header>
+
+  <ol class="install-steps">
+    <li><strong>Add the MCP server</strong> to Claude Code, Cursor, or Codex (pick one below).</li>
+    <li><strong>Say:</strong> <code id="prompt-line">make flashcards from &lt;youtube url&gt;</code>
+      <button type="button" class="copy-btn" data-copy="make flashcards from &lt;youtube url&gt;">Copy</button></li>
+    <li><strong>Open the saved page</strong> and use Review mode — or import the Anki file.</li>
+  </ol>
+
+  <section class="install-block">
+    <h2>Claude Code</h2>
+    <pre id="snip-claude">{{ snippets.claude }}</pre>
+    <button type="button" class="copy-btn" data-copy-target="snip-claude">Copy</button>
+  </section>
+
+  <section class="install-block">
+    <h2>Cursor</h2>
+    <p><a class="btn" href="{{ deeplink }}">Add to Cursor</a></p>
+    <pre id="snip-cursor">{{ snippets.cursor_json }}</pre>
+    <button type="button" class="copy-btn" data-copy-target="snip-cursor">Copy JSON</button>
+  </section>
+
+  <section class="install-block">
+    <h2>Codex</h2>
+    <pre id="snip-codex">{{ snippets.codex }}</pre>
+    <button type="button" class="copy-btn" data-copy-target="snip-codex">Copy</button>
+  </section>
+
+  <p class="note caps">Package: github.com/{{ github_repo }} @ {{ github_revision }}</p>
+</main>
+<script defer src="{{ static_prefix }}/theme.js"></script>
+<script defer src="{{ static_prefix }}/install.js"></script>
+</body>
+</html>

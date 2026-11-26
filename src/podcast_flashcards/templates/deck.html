@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ deck.title }}</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="{{ katex_css }}">
   <link rel="stylesheet" href="{{ static_prefix }}/book.css">
 </head>
 <body class="book">
@@ -70,7 +70,7 @@
       <button type="button" id="download-edits">Edited deck.json</button>
       <button type="button" id="reset-edits">Undo all edits</button></p>
     <p><button type="button" id="download-md">My cards, with stars and edits</button>
-      <a href="transcript.md" download>Transcript</a>
+      {% if show_transcript_download %}<a href="transcript.md" download>Transcript</a>{% endif %}
       <a href="how.html">How these were chosen</a></p>
   </footer>
 </main>
@@ -120,9 +120,9 @@
 <script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>
 <script type="application/json" id="deck-json">{{ deck | tojson }}</script>
 <script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
-<script type="application/json" id="transcript-data">{{ transcript | tojson }}</script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+{% if include_transcript_embed %}<script type="application/json" id="transcript-data">{{ transcript | tojson }}</script>{% endif %}
+<script defer src="{{ katex_js }}"></script>
+<script defer src="{{ katex_auto_js }}"></script>
 <script defer src="{{ static_prefix }}/theme.js"></script>
 <script defer src="{{ static_prefix }}/app.js"></script>
 </body>

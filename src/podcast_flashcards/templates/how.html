@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How these cards were made · {{ title }}</title>
+  {% if not publish_site %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Caveat:wght@500&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
-  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+  {% endif %}
+  <link rel="stylesheet" href="{{ katex_css }}">
+  <link rel="stylesheet" href="{{ static_prefix }}/{% if publish_site %}book{% else %}style{% endif %}.css">
 </head>
 <body class="how-page">
 
@@ -198,8 +200,8 @@
 
 <script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>
 <script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+<script defer src="{{ katex_js }}"></script>
+<script defer src="{{ katex_auto_js }}"></script>
 <script defer src="{{ static_prefix }}/app.js"></script>
 <script defer src="{{ static_prefix }}/theme.js"></script>
 <script defer src="{{ static_prefix }}/how.js"></script>
