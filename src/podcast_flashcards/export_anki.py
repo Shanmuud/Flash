@@ -19,7 +19,9 @@ from pathlib import Path
 
 import genanki
 
-from .deck import fmt_ts, slugify, timestamp_url
+from .figures import figure_html
+from .images import image_html
+from .deck import KIND_LABELS, fmt_ts, lens, slugify, timestamp_url
 
 MODEL_NAME = "Podcast flashcards (v1)"
 
@@ -135,12 +137,14 @@ def markdown_to_html(md: str) -> str:
 
 
 # ----------------------------------------------------------------- export
-def build_package(deck: dict) -> genanki.Package:
+def build_package(deck: dict, out_dir: Path | None = None) -> genanki.Package:
     slug = deck["slug"]
     model = make_model()
     adeck = genanki.Deck(stable_id("podcast-flashcards:deck:" + slug),
                          f"Podcast flashcards::{deck['title']}")
     video_url = (deck.get("video") or {}).get("url", "")
+    media: list[str] = []
+    base = Path(out_dir) if out_dir else None
     for sec in deck["sections"]:
         sec_tag = slugify(sec["title"], max_len=40)
         for card in sec["cards"]:
@@ -149,20 +153,34 @@ def build_package(deck: dict) -> genanki.Package:
             source = (f'<a href="{html.escape(timestamp_url(video_url, t))}">▶ {fmt_ts(t)}</a>'
                       if video_url else "")
             tags = [sec_tag] + [slugify(x, max_len=40) for x in card.get("tags") or []]
+            back = markdown_to_html(card["a"]) + figure_html(card.get("figure"))
+            img = card.get("image")
+            if isinstance(img, dict) and img.get("local") and base is not None:
+                path = base / str(img["local"])
+                if path.is_file():
+                    media.append(str(path))
+                    back += image_html({**img, "local": path.name})
+                else:
+                    back += image_html(img)
+            else:
+                back += image_html(img)
             note = genanki.Note(
                 model=model,
-                fields=[markdown_to_html(card["q"]), markdown_to_html(card["a"]),
-                        html.escape(sec["title"]), source, card["kind"], card["id"]],
+                fields=[markdown_to_html(card["q"]) + (f'<p class="cue"><i>{html.escape(card["cue"])}</i></p>' if card.get("cue") else ""),
+                        back,
+                        html.escape(sec["title"]), source, KIND_LABELS.get(lens(card.get("kind") or ""), card["kind"]), card["id"]],
                 tags=list(dict.fromkeys(tags)),
                 guid=genanki.guid_for(slug, card["id"]),
             )
             adeck.add_note(note)
-    return genanki.Package(adeck)
+    pkg = genanki.Package(adeck)
+    pkg.media_files = list(dict.fromkeys(media))
+    return pkg
 
 
 def export_anki(deck: dict, out_path: str | Path) -> Path:
     """Write the deck as an .apkg file and return its path."""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    build_package(deck).write_to_file(str(out))
+    build_package(deck, out_dir=out.parent).write_to_file(str(out))
     return out

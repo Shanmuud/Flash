@@ -13,71 +13,108 @@ from .profile import load_profile
 GUIDELINES = """\
 # How to write the flashcards
 
-You are turning a podcast or lecture transcript into a spaced-repetition deck.
-The goal is **understanding that lasts**, not a summary. Someone who reviews these
-cards for a month should be able to explain the episode's key ideas to a friend.
+You are turning a video's transcript into a short deck. The video decides what the deck is:
+find its best ideas and leave the rest. Readers never asked for a summary.
 
-## The five properties of a good card (Andy Matuschak)
+## Step 1. Read everything first, then decide what this video teaches
 
-1. **Focused.** One idea per card. If the answer has an "and", it is probably two cards.
-2. **Precise.** The question names exactly what it asks for; there is one right answer.
-   Not "What about MCTS?" but "In PUCT, which term comes from the network?"
-3. **Consistent.** The same answer every time it is reviewed, not "any interesting point".
-4. **Tractable.** Answerable from memory almost every time (aim for ~90%). If it is
-   too hard, break it into smaller cards or add a cue.
-5. **Effortful.** It must make you retrieve something. No yes/no questions, no answers
-   that are given away by the wording of the question.
+Read all the sections before writing a card. Then answer, for yourself:
 
-## What to make cards about
+- **What does this video explain that most people don't know?** List 10-18 topics at most.
+- **What kind of video is it?** Look hardest for its strongest material:
+  - explainer or technical talk: mechanisms, derivations, why one design beat another
+  - interview or panel: the mechanisms and reasons the guests explain, not the guests
+  - business or economics: who pays whom, incentives, numbers that carry the argument
+  - science or history: causes, evidence, what would have happened otherwise
+  - how-to: why each step works and what breaks if you skip it
+- **Which parts are not ideas?** Drop only what truly has no lesson (see Step 2).
 
-- Prefer **why** and **how** over **what**: mechanisms, causes, trade-offs, and the
-  reasoning the speaker gives. A "why" card teaches more than three definition cards.
-- Capture the episode's **surprising claims, key numbers, and mental models**,
-  attributed when it is an opinion ("According to the guest, ...").
-- Use **compare** cards for contrasts the speaker draws (A vs B: the one key difference).
-- Use **example** cards to anchor an abstract idea in the concrete case from the episode.
-- Use **number** cards only for numbers that matter for the argument (orders of magnitude,
-  not trivia), and **formula** cards only when the formula is the point.
-- **Skip:** sponsor reads, small talk, biography trivia, jokes, and anything you would
-  not want to remember in a year.
+A two-hour chat may hold only 15 good cards, and a dense lecture 50. Both are fine.
 
-## Style
+## Step 2. Keep or drop
 
-- Questions are short and stand alone: someone who sees the card in six months, mixed
-  in with other decks, must know what it is about. Name the context when needed
-  ("In AlphaZero, ...").
-- Answers are **short**: one sentence or a few bullet points. Add a brief "because ..."
-  if it helps understanding. No walls of text.
-- Cards are reviewed shuffled: never write "this", "it" or "the approach" to mean
-  something from another card.
-- Write Markdown. Math goes in `$...$` (inline) or `$$...$$` (display) LaTeX; define
-  the symbols you use.
-- Don't quote the transcript verbatim; it's auto-captioned and messy. Fix names and terms.
+Keep a moment only if it passes all four:
 
-## Stay faithful to the source
+1. It still matters if you forget who said it.
+2. You can ask *why* or *how* about it and get a real answer.
+3. The transcript clearly explains it. Nothing is guessed.
+4. You'd want to know it in a year.
 
-- Every answer must be supported by the transcript. Don't invent facts, quotes or
-  numbers; if a name, number or equation is garbled in the captions, leave it out.
-- Keep the speaker's hedges: a prediction stays a prediction ("The guest predicts ..."),
-  a rough estimate stays rough, a correlation is not a cause.
-- If a card needs a prerequisite the episode doesn't explain, either avoid depending on
-  it or add a short, clearly general-knowledge card for it.
+**Keep short asides, failure stories, and war stories** when they teach a **mechanism**, a **cause
+of failure**, or a **trade-off** (schedule vs innovation, cobalt then copper, tool lock-in, yield
+risk). A painful node story is often the best card in the deck.
 
-## Deck shape (Dwarkesh-style)
+**Only skip:** banter, sponsor reads, pure biographies, career advice, politics, and anecdotes with
+**no** mechanism, cause, or trade-off you can put on the back of a card.
 
-- Follow the video's sections (chapters).
-- Write **{cards_min}-{cards_max} cards per section**: fewer for light sections, more
-  for dense ones. Never pad a thin section with weak cards to hit the number; skip
-  sections with nothing worth remembering (don't include empty sections).
-- Order cards within a section the way the ideas build on each other.
-- Set `t_s` (seconds) on a card only when the transcript's `[mm:ss]` markers show where
-  the idea is discussed; otherwise omit it (the section's `start_s` is enough).
+Always drop: personal history, founder journeys, biographies, careers, introductions, banter,
+jokes, sponsor reads, life advice, politics and off-topic opinion. Don't put hosts or guests
+in the cards.
+
+If a claim is an estimate, prediction or argument, keep the hedge ("a rough estimate", "the
+argument made here") without attaching a person.
+
+## Step 3. Write the card
+
+- **Front (`q`): a short prompt** that asks for the mechanism or the reason: "Why does...",
+  "How can...", "Trace...", "What breaks if...". One question. It is the hook, so make the
+  reader want the answer, and never give it away.
+- **Back (`a`): short.** At most two tight sentences or three bullets, about **45 words**.
+  Give the mechanism and the number that carries it, nothing more. Good back: "EUV prints with
+  **13.5 nm** light, far shorter than earlier tools, so one exposure draws finer features without
+  extra passes."
+- **Cue (`cue`)**: leave it out. The front already says what to recall.
+- **Quote (`quote`, optional)**: one line from the transcript, word for word, that shows the
+  back is true. save_deck hides it if it isn't really there. Never use a line that only sounds related.
+- **Image (`image`, optional)**: when a standard picture already exists (Wikipedia, a paper with
+  a clear licence, NASA/NIST), link it instead of redrawing. Search Wikimedia Commons first;
+  include `url`, `alt`, `credit`, `license`, and `source_page`. One image only when it teaches the
+  card. Do not copy copyrighted paper figures; link the paper in `further_reading` instead.
+- **Figure (`figure`, optional)**: use only for a step-by-step mechanism nobody has drawn: message
+  flows, splits, comparisons your back walks through. Prefer `image` when a good public diagram exists.
+  - `{{"type": "sequence", "caption", "actors": [2-5], "messages": [["from", "to", "label"], ...]}}` who talks to whom
+  - `{{"type": "flow", "caption", "steps": ["...", ...]}}` a chain of steps
+  - `{{"type": "split", "caption", "unit": "%", "parts": [["label", number], ...]}}` how a total divides
+  - `{{"type": "compare", "caption", "columns": [{{"title", "items": [...]}}, {{"title", "items": [...]}}]}}`
+  - `{{"type": "hub", "caption", "n": 6, "hub": "name"}}` everyone-to-everyone against one hub
+- **`kind`**: the first that fits. `surprise` (breaks what you'd expect), `aha` (a reason that
+  makes it click), `model` (a mechanism or path you could draw), `unique` (an example or
+  experiment found only here), `number` (a number the argument rests on), `term` (jargon the
+  rest needs; ask what it does), `debate` (an argument with two sides; give both). Most cards
+  should be `aha`, `model` or `surprise`.
+
+## The five checks (Andy Matuschak)
+
+1. **Focused.** One idea per card.
+2. **Precise.** The prompt points at one thing.
+3. **Consistent.** The same answer every time it is reviewed.
+4. **Tractable.** Recallable about 90% of the time; if not, split it.
+5. **Effortful.** The front must not contain the answer.
+
+## Style and faithfulness
+
+- Fronts stand alone: never "this" or "the approach" for something on another card.
+- Plain words. Define jargon the first time. Markdown; math in `$...$` or `$$...$$`.
+- Don't invent facts or numbers. Leave out anything garbled in the captions.
+
+## Deck shape
+
+- Regroup into topics; don't copy the video's chapter list. Give each a short title of its own,
+  set `start_s` to where it starts in the video, and keep topics in time order.
+- About **{cards_min}-{cards_max} cards per section**, more for the core of the video. Never pad.
+- Within a topic, order cards so each builds on the last.
+- Set `t_s` only where the `[mm:ss]` markers show it.
+- `title`: "<Short subject>: <what it explains>". Don't use the video's clickbait or people's names.
+- List what you left out in a top-level `"skipped": [{{"title", "start_s", "reason"}}]`.
+- Optional `further_reading`: `[{{"title", "url"}}]` for papers or articles worth opening after the deck.
 
 ## Before you save
 
-Read each question alone and try to answer it. Then check: could a learner tell whether
-they got it right? Does the question give the answer away? Are two cards testing the
-same thing? Fix those, then call `save_deck`.
+1. **Skipped audit:** For every item in `"skipped"`, write the `reason` as exactly one line:
+   `no mechanism/cause/trade-off` — unless you truly dropped it for that. If the segment explains
+   *why* something failed, *what* was traded off, or *how* a process works, **make a card** instead.
+2. Read the fronts alone. Would a stranger want each answer? Cut the weakest fifth, then call
+   `save_deck`, and fix every warning it returns (including when `skipped` looks like a lesson).
 """
 
 PROFILE_BLOCK = """\
@@ -106,16 +143,20 @@ Call `save_deck` with one JSON object:
 {{
   "schema": 1,
   "slug": "<the slug from fetch_video>",
-  "title": "<video title>",
+  "title": "<Short subject>: <what it explains>",
   "video": <the video object from fetch_video, unchanged>,
   "profile_used": "{profile_name}",
   "sections": [
-    {{"title": "<section title>", "start_s": <section start, seconds>,
+    {{"title": "<topic title>", "start_s": <where the topic starts, seconds>,
       "cards": [
-        {{"id": "<short-unique-id, e.g. mcts-1>", "q": "<question>", "a": "<answer>",
-          "kind": "{kinds}", "t_s": <optional seconds>, "tags": ["optional", "tags"]}}
+        {{"id": "<short-unique-id, e.g. flow-1>", "q": "<short why/how prompt>", "a": "<explanation>",
+          "kind": "{kinds}", "t_s": <optional seconds>, "quote": "<optional verbatim line>",
+          "image": {{"url", "alt", "credit", "license", "source_page"}},
+          "figure": <optional step diagram>,
+          "tags": ["optional", "tags"]}}
       ]}}
-  ]
+  ],
+  "further_reading": [{{"title": "<paper or article>", "url": "<https://...>"}}]
 }}
 ```
 

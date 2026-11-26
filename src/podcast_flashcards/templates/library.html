@@ -4,29 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Flashcard library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Caveat:wght@500&display=swap">
   <link rel="stylesheet" href="{{ static_prefix }}/style.css">
 </head>
-<body>
+<body class="library-page">
+<header class="masthead">
+  <p class="kicker caps"><span>Podcast flashcards</span><span aria-hidden="true">·</span><span>{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</span>
+    <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
+  <h1>Your library</h1>
+  <p class="summary">Every episode you've turned into cards. Open one to read it, then press <em>Review</em> inside to practise what's due.</p>
+</header>
 <main class="page">
-  <header class="masthead">
-    <p class="meta caps">Podcast flashcards · {{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</p>
-    <h1>Library</h1>
-  </header>
-
   {% if not decks %}
   <p class="empty">No decks yet. Ask your agent to make flashcards from a YouTube video.</p>
   {% else %}
   <ol class="library">
     {% for d in decks %}
     <li>
-      <p class="meta caps">{{ d.meta }}</p>
-      <a class="lib-title" href="{{ d.href }}" title="{{ d.full_title }}">{{ d.title }}</a>
-      {% if d.subtitle %}<p class="subtitle">{{ d.subtitle }}</p>{% endif %}
-      {% if d.channel %}<p class="channel">{{ d.channel }}</p>{% endif %}
+      <a href="{{ d.href }}" title="{{ d.full_title }}">
+        {% if d.thumbnail %}<img src="{{ d.thumbnail }}" alt="" loading="lazy">{% endif %}
+        <div class="lib-body">
+          <p class="meta caps">{{ d.meta }}</p>
+          <span class="lib-title">{{ d.title }}</span>
+          {% if d.subtitle %}<p class="subtitle">{{ d.subtitle }}</p>{% endif %}
+          {% if d.channel %}<p class="channel">{{ d.channel }}</p>{% endif %}
+        </div>
+      </a>
     </li>
     {% endfor %}
   </ol>
   {% endif %}
 </main>
+<script defer src="{{ static_prefix }}/theme.js"></script>
 </body>
 </html>

@@ -19,7 +19,21 @@ from urllib.parse import parse_qs, urlparse
 from .profile import home_dir
 
 SCHEMA_VERSION = 1
-KINDS = ("concept", "why", "how", "number", "formula", "compare", "example")
+# Card categories: why a moment is worth keeping (v0.3). The front of a card is a
+# hook (a statement that makes you curious), not a quiz question.
+KINDS = ("surprise", "aha", "unique", "model", "number", "debate", "term")
+KIND_LABELS = {"surprise": "Wait, what?", "aha": "Aha", "unique": "Only here",
+               "model": "How it works", "number": "Number to keep", "debate": "Opinion",
+               "term": "Word to know"}
+# Older decks used question types; they stay valid and map onto the new categories.
+LEGACY_KINDS = {"concept": "term", "why": "aha", "how": "model", "formula": "model",
+                "compare": "aha", "example": "unique"}
+ALL_KINDS = KINDS + tuple(LEGACY_KINDS)
+
+
+def lens(kind: str) -> str:
+    """The v0.3 category for any kind (legacy kinds are mapped)."""
+    return LEGACY_KINDS.get(kind, kind)
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 CARD_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -115,6 +129,20 @@ def validate(deck: Any) -> list[str]:
             err(f"created: must be a YYYY-MM-DD date (got {created!r})")
     if "profile_used" in deck and not isinstance(deck["profile_used"], str):
         err("profile_used: must be a string")
+    if "further_reading" in deck and deck["further_reading"] is not None:
+        fr = deck["further_reading"]
+        if not isinstance(fr, list):
+            err("further_reading: must be a list of {title, url}")
+        else:
+            for i, item in enumerate(fr):
+                if not isinstance(item, dict):
+                    err(f"further_reading[{i}]: must be an object")
+                    continue
+                if not _nonempty_str(item.get("title")):
+                    err(f"further_reading[{i}].title: required")
+                url = item.get("url")
+                if not _nonempty_str(url) or not str(url).strip().lower().startswith(("http://", "https://")):
+                    err(f"further_reading[{i}].url: required https URL")
 
     video = deck.get("video")
     if not isinstance(video, dict):
@@ -168,16 +196,139 @@ def validate(deck: Any) -> list[str]:
                 if not _nonempty_str(card.get(key)):
                     err(f"{cp}.{key}: required, a non-empty Markdown string")
             kind = card.get("kind")
-            if kind not in KINDS:
+            if kind not in ALL_KINDS:
                 err(f"{cp}.kind: must be one of {' | '.join(KINDS)} (got {kind!r})")
             if "t_s" in card and card["t_s"] is not None:
                 if not _is_num(card["t_s"]) or card["t_s"] < 0:
                     err(f"{cp}.t_s: must be a number of seconds >= 0")
+            if "cue" in card and card["cue"] is not None and not isinstance(card["cue"], str):
+                err(f"{cp}.cue: must be a short string")
+            if card.get("figure") is not None:
+                from .figures import validate_figure
+                for problem in validate_figure(card["figure"]):
+                    err(f"{cp}.figure.{problem}")
+            if card.get("image") is not None:
+                from .images import validate_image
+                for problem in validate_image(card["image"]):
+                    err(f"{cp}.image.{problem}")
+            if "who" in card and card["who"] is not None and not _nonempty_str(card["who"]):
+                err(f"{cp}.who: must be the name of whoever holds the view")
+            if "quote" in card and card["quote"] is not None:
+                if not _nonempty_str(card["quote"]) or len(card["quote"]) > 400:
+                    err(f"{cp}.quote: must be a verbatim transcript line, at most 400 characters")
             if "tags" in card and card["tags"] is not None:
                 tags = card["tags"]
                 if not isinstance(tags, list) or not all(_nonempty_str(t) for t in tags):
                     err(f"{cp}.tags: must be a list of non-empty strings")
     return errors
+
+
+_PERSONAL = re.compile(
+    r"\b(grew up|childhood|born in|his journey|her journey|their journey|co-?founder|life story|"
+    r"career advice|his wife|her husband|his father|his mother|her father|her mother)\b", re.I)
+_PROMPT = re.compile(
+    r"^\W*(why|how|what|when|where|which|who|trace|explain|name|sketch|describe|give|compare|derive|"
+    r"walk|list|predict|draw|show|state|define)\b", re.I)
+_COMPOUND_Q = re.compile(
+    r",\s*(?:and|or)\s+(?:why|how|what|when|where|who|which)\b", re.I)
+_STOP = set("""a an and are as at be but by for from has have in into is it its of on or
+that the their them they this to was were what which who why will with you your how does
+did do not no so than then there these those about after before can could would should""".split())
+_QUOTE_OVERLAP_MIN = 0.2
+_BACK_WORD_WARN = 70
+_MD_NOISE = re.compile(r"[*_`#\[\]()>|]")
+_SKIP_LESSON = re.compile(
+    r"\b(why|because|failed|failure|delay|delayed|yield|trade-?off|tradeoff|cost|costs|"
+    r"mechanism|leak|leakage|integrat(?:e|ion)|lesson|maturity|cobalt|copper)\b",
+    re.I,
+)
+_SKIP_OK_REASON = re.compile(r"no mechanism/cause/trade-off", re.I)
+
+
+def _word_count(text: str) -> int:
+    cleaned = _MD_NOISE.sub(" ", text or "")
+    return len(cleaned.split())
+
+
+def _multi_question(q: str) -> bool:
+    if q.count("?") >= 2:
+        return True
+    return bool("?" in q and _COMPOUND_Q.search(q))
+
+
+def _content_words(s: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9₹]+", (s or "").lower())
+            if len(w) > 2 and w not in _STOP}
+
+
+def _quote_answer_overlap_low(quote: str, answer: str) -> bool:
+    q_words = _content_words(quote)
+    if len(q_words) < 3:
+        return False
+    a_words = _content_words(answer)
+    if not a_words:
+        return True
+    return len(q_words & a_words) / len(q_words) < _QUOTE_OVERLAP_MIN
+
+
+def quality_warnings(deck: dict) -> list[str]:
+    """Checks on the card-writing rules that a program can make. They never block a save.
+
+    They catch form (no prompt, a person's story, a host's name), not whether a card is good."""
+    sections = deck.get("sections") or []
+    cards = [c for s in sections for c in s.get("cards") or []]
+    host = str((deck.get("video") or {}).get("channel") or "").strip()
+    out = []
+
+    def flag(text: str, ids: list[str]) -> None:
+        if ids:
+            out.append(f"{text}: {', '.join(ids)}")
+
+    def cid(c: dict) -> str:
+        return str(c.get("id") or "?")
+
+    def words(c: dict) -> str:
+        return f"{c.get('q') or ''} {c.get('a') or ''}"
+
+    flag("front is a statement, not a why/how prompt",
+         [cid(c) for c in cards if "?" not in (c.get("q") or "") and not _PROMPT.match(c.get("q") or "")])
+    flag("front is long (over 160 characters)", [cid(c) for c in cards if len(c.get("q") or "") > 160])
+    flag("front asks more than one question",
+         [cid(c) for c in cards if _multi_question(c.get("q") or "")])
+    flag("quote shares little overlap with the answer; it may not support the back",
+         [cid(c) for c in cards
+          if _nonempty_str(c.get("quote")) and _quote_answer_overlap_low(c["quote"], c.get("a") or "")])
+    flag("answer is long (over 70 words); aim for two short sentences or three bullets",
+         [cid(c) for c in cards if _word_count(c.get("a") or "") > _BACK_WORD_WARN])
+    from .images import image_credit_generic, image_credit_missing
+    flag("image is missing credit or license",
+         [cid(c) for c in cards if isinstance(c.get("image"), dict) and image_credit_missing(c["image"])])
+    flag("image credit is generic; use the author from the Commons file page",
+         [cid(c) for c in cards if isinstance(c.get("image"), dict) and image_credit_generic(c["image"])])
+    flag("reads like someone's personal history; keep the idea, drop the person",
+         [cid(c) for c in cards if _PERSONAL.search(words(c))])
+    if len(host) > 3:
+        flag(f"names the host or channel ({host})", [cid(c) for c in cards if host.lower() in words(c).lower()])
+    if len(sections) > 18:
+        out.append(f"{len(sections)} sections: regroup into 10-18 topics, not one per chapter")
+    if len(cards) > 60:
+        out.append(f"{len(cards)} cards: keep only the best (60 at most)")
+    suspect = []
+    for item in deck.get("skipped") or []:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title") or "")
+        reason = str(item.get("reason") or "")
+        if _SKIP_OK_REASON.search(reason):
+            continue
+        blob = f"{title} {reason}"
+        if _SKIP_LESSON.search(blob):
+            suspect.append(title[:60] or "?")
+    if suspect:
+        out.append(
+            "skipped entry may teach a mechanism, failure, or trade-off; make a card or set "
+            f"reason to 'no mechanism/cause/trade-off': {', '.join(suspect)}")
+    return out
 
 
 def normalize(deck: dict, profile_name: str | None = None, today: str | None = None) -> dict:

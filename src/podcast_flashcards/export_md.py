@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .deck import count_cards, fmt_ts, timestamp_url
+from .deck import KIND_LABELS, count_cards, fmt_ts, lens, timestamp_url
+from .images import credit_line, image_src
 
 
 def _quote(text: str) -> str:
@@ -27,6 +28,11 @@ def deck_to_markdown(deck: dict) -> str:
     lines = [f"# {deck['title']}", "", " · ".join(meta), ""]
     if url:
         lines += [f"Video: <{url}>", ""]
+    for item in deck.get("further_reading") or []:
+        if isinstance(item, dict) and item.get("title") and item.get("url"):
+            lines.append(f"- [{item['title']}]({item['url']})")
+    if deck.get("further_reading"):
+        lines.append("")
 
     num = 0
     for sec in deck["sections"]:
@@ -40,9 +46,21 @@ def deck_to_markdown(deck: dict) -> str:
             first, *rest = q.splitlines()
             lines.append(f"**{num}.** {first}")
             lines += rest
+            if card.get("cue"):
+                lines += ["", f"*{card['cue'].strip()}*"]
             lines.append("")
             lines.append(_quote(card["a"]))
-            extra = [f"`{card['kind']}`"]
+            if card.get("figure"):
+                lines += [">", f"> *Diagram: {card['figure'].get('caption', '')}*"]
+            img = card.get("image")
+            if isinstance(img, dict) and img.get("alt"):
+                lines += [">", f"> ![{img['alt']}]({image_src(img)})"]
+                cap = credit_line(img)
+                if cap:
+                    lines.append(f"> *{cap}*")
+                if img.get("source_page"):
+                    lines.append(f"> Source: <{img['source_page']}>")
+            extra = [KIND_LABELS.get(lens(card.get("kind") or ""), card.get("kind") or "")]
             if card.get("t_s") is not None and url:
                 extra.append(f"[▶ {fmt_ts(card['t_s'])}]({timestamp_url(url, card['t_s'])})")
             if card.get("tags"):

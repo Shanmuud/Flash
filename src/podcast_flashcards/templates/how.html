@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How these cards were made · {{ title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Caveat:wght@500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+</head>
+<body class="how-page">
+
+<header class="masthead">
+  <p class="kicker caps"><a class="back" href="index.html">&larr; Back to the cards</a><span aria-hidden="true">·</span><span>{{ n_cards }} cards · profile: {{ profile_name }}</span>
+    <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
+  <h1>How these cards were made</h1>
+  <p class="subtitle">and why each one is on your desk</p>
+  <p class="summary">
+    Nobody summarised <em>{{ title }}</em> for you. An AI agent read the whole transcript and kept only the moments worth
+    remembering in a year. Each one went down the same short list of questions, shown below. Pick any card to see the path it took.
+  </p>
+  <p class="coverage">
+    <b>Coverage:</b> {{ n_cards }} cards in {{ n_sections }} topics.
+    {% if skipped %}Left out on purpose: {% for s in skipped %}<em>{{ s.title }}</em>{% if s.reason %} ({{ s.reason|lower|replace(".", "") }}){% endif %}{{ ", " if not loop.last else "." }}{% endfor %}{% else %}Nothing was skipped.{% endif %}
+  </p>
+</header>
+
+<main class="how">
+
+  <section class="basis" aria-labelledby="basis-title">
+    <h2 id="basis-title">What it's built on</h2>
+    <div class="basis-grid">
+      <article>
+        <p class="caps">1 · The memory science</p>
+        <h3>Recall beats rereading</h3>
+        <p>Trying to remember something before you look makes it stick far longer than reading it again. That's why you try to answer each prompt first. Cards come back on a spaced schedule: one day, then longer gaps each time you get it.</p>
+        <p class="src">After Andy Matuschak's <a href="https://andymatuschak.org/prompts/" target="_blank" rel="noopener">How to write good prompts</a>.</p>
+      </article>
+      <article>
+        <p class="caps">2 · The format</p>
+        <h3>Short prompts, real answers</h3>
+        <p>Cards are grouped by topic, each with a timestamp so you can hear the moment yourself. You can take the deck to Anki or Markdown. That's the shape of Dwarkesh Patel's podcast flashcards.</p>
+        <p class="src">After <a href="https://flashcards.dwarkesh.com/" target="_blank" rel="noopener">flashcards.dwarkesh.com</a>.</p>
+      </article>
+      <article>
+        <p class="caps">3 · The engine</p>
+        <h3>Your own AI writes, a tool checks</h3>
+        <p>A small MCP tool fetches the transcript, hands your agent (Claude, Codex or Cursor) these rules, then checks and prints the deck. The tool never calls an AI itself, so there's no API key and it works with any model.</p>
+        <p class="src">fetch_video → get_card_guidelines → save_deck</p>
+      </article>
+      <article>
+        <p class="caps">4 · You</p>
+        <h3>Written for one reader</h3>
+        <p>A profile says who the cards are for: level, background, interests, how many cards per section. This deck used the <b>{{ profile_name }}</b> profile, aiming for {{ target[0] }}–{{ target[1] }} cards a section.</p>
+        <p class="src">Change it any time with update_profile.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="trace" id="trace" aria-labelledby="tree-title">
+    <div class="trace-panel">
+      <h2 id="tree-title">Follow one card</h2>
+      <div class="picker">
+        <button type="button" class="icon-btn" id="prev-card" aria-label="Previous card">&larr;</button>
+        <select id="card-select" aria-label="Choose a card">
+          {% set ns = namespace(section=None) %}
+          {% for c in review_cards %}
+            {% if c.section != ns.section %}
+              {% if ns.section is not none %}</optgroup>{% endif %}
+              <optgroup label="{{ c.section }}">
+              {% set ns.section = c.section %}
+            {% endif %}
+            <option value="{{ c.id }}">{{ c.n }}. {{ c.q|replace("**", "")|replace("*", "")|replace("`", "")|replace("\\", "")|truncate(80, True, "…") }}</option>
+          {% endfor %}
+          {% if ns.section is not none %}</optgroup>{% endif %}
+        </select>
+        <button type="button" class="icon-btn" id="next-card" aria-label="Next card">&rarr;</button>
+      </div>
+      <article class="trace-card" id="trace-card">
+        <p class="trace-meta" id="trace-meta"></p>
+        <div class="trace-q" id="trace-q"></div>
+        <p class="cue" id="trace-cue"></p>
+        <div class="trace-a" id="trace-a"></div>
+      </article>
+      <ul class="trace-why" id="trace-why"></ul>
+      <a class="open-in-deck" id="open-in-deck" href="index.html">See it in the deck &rarr;</a>
+      <p class="fine">
+        <b>What's known and what's guessed.</b> The agent writes down each card's category, so that step is exact.
+        Whose view a card is comes from its <code>who</code> field when the agent recorded one; otherwise it's guessed from words such as “argues” (marked ≈).
+        A quote is shown only if the agent chose one for that card <em>and</em> it was found word for word in the transcript. That proves the words were said, not who said them, and a quote may back only part of a card. The transcript rarely tags speakers, so names are the agent's reading.
+        Moments that were skipped never reach the deck, so the "skip" branches show the rules, not data.
+      </p>
+    </div>
+
+    <div class="tree-wrap">
+      <svg class="edges" id="edges" aria-hidden="true"></svg>
+      <div class="tree" id="tree">
+        <div class="t-row"><div class="node start" id="n-start"><span class="caps">Start</span>A moment in the transcript</div></div>
+
+        <div class="t-row split-row">
+          <div class="node q" id="n-year"><span class="caps">Question 1</span>Would you want to remember it in a year?</div>
+          <div class="node end" id="n-skip1"><span class="caps">No · skip</span>Life stories, founder journeys, small talk, advice</div>
+        </div>
+
+        <div class="t-row split-row">
+          <div class="node q" id="n-src"><span class="caps">Question 2</span>Does the transcript clearly say it?</div>
+          <div class="node end" id="n-skip2"><span class="caps">No · leave it out</span>Garbled names or numbers. Never made up.</div>
+        </div>
+
+        <div class="t-row split-row">
+          <div class="node q" id="n-opin"><span class="caps">Question 3</span>Is it someone's opinion?</div>
+          <div class="node side" id="n-attr"><span class="caps">Yes · mark it</span>Say it's an argument or an estimate, and keep the hedges.</div>
+        </div>
+
+        <div class="t-row"><div class="node q" id="n-kind"><span class="caps">Question 4</span>Why would a curious person keep it?</div></div>
+
+        <div class="t-row leaves">
+          {% for k in kinds %}
+          <button type="button" class="node leaf k-{{ k.kind }}" id="n-k-{{ k.kind }}" data-kind="{{ k.kind }}" data-label="{{ k.label }}">
+            <span class="stamp">{{ k.label }}</span>
+            <span class="leaf-trigger">{{ k.trigger }}</span>
+            <span class="leaf-rule">{{ k.rule }}</span>
+            <span class="leaf-count"><b>{{ k.count }}</b> card{{ "" if k.count == 1 else "s" }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="t-row split-row">
+          <div class="node q" id="n-and"><span class="caps">Question 5</span>Is it one idea, asked as a why or a how?</div>
+          <div class="node side" id="n-split"><span class="caps">No · fix it</span>Split two ideas into two cards; turn trivia into a reason, or drop it.</div>
+        </div>
+
+        <div class="t-row">
+          <div class="node gates" id="n-gates">
+            <span class="caps">The five checks</span>
+            <ol>
+              <li><b>Focused</b>One idea per card.</li>
+              <li><b>Precise</b>The prompt points at one thing.</li>
+              <li><b>Consistent</b>The same thing to recall every time.</li>
+              <li><b>Tractable</b>You'll get it about 9 times in 10.</li>
+              <li><b>Effortful</b>The front doesn't give the answer away.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="t-row"><div class="node done" id="n-save"><span class="caps">Done</span>save_deck checks the format and the quotes. The five checks above are writing rules; nothing measures them.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kind-list" id="kind-list" hidden>
+    <div class="kind-list-head">
+      <h2 id="kind-list-title"></h2>
+      <button type="button" class="plain-btn" id="kind-list-close">Close</button>
+    </div>
+    <ol id="kind-list-items"></ol>
+  </section>
+
+  <section class="report">
+    <div class="report-block">
+      <h2>Where the cards landed</h2>
+      <p class="fine">The rules aim for most cards to be <b>Wait, what?</b>, <b>Aha</b>, <b>Only here</b> or <b>How it works</b>, with few plain definitions and opinions. Here: <b>{{ core_pct }}%</b>.</p>
+      <div class="stack" role="img" aria-label="Cards by category">
+        {% for k in kinds if k.count %}
+        <span class="k-{{ k.kind }}" style="flex: {{ k.count }}" title="{{ k.label }}: {{ k.count }}"></span>
+        {% endfor %}
+      </div>
+      <ul class="stack-legend">
+        {% for k in kinds if k.count %}
+        <li><i class="dot k-{{ k.kind }}"></i>{{ k.label }} <b>{{ k.count }}</b></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="report-block">
+      <h2>Cards per section</h2>
+      <p class="fine">The aim is {{ target[0] }} to {{ target[1] }} a section (the shaded band): fewer when a section is thin, never padded.</p>
+      <ol class="shape">
+        {% for s in shape %}
+        <li class="{{ s.status }}">
+          <span class="s-n">{{ s.n }}.</span>
+          <span class="s-title">{{ s.title }}</span>
+          <span class="s-track">
+            <span class="s-band" style="left: {{ (target[0] / shape_max * 100)|round(2) }}%; width: {{ ((target[1] - target[0]) / shape_max * 100)|round(2) }}%"></span>
+            <span class="s-bar" style="width: {{ (s.count / shape_max * 100)|round(2) }}%"></span>
+          </span>
+          <span class="s-count">{{ s.count }}{% if s.status == "over" %} <em>dense</em>{% elif s.status == "under" %} <em>thin</em>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
+
+  <footer class="foot"><a href="index.html">&larr; Back to the cards</a></footer>
+</main>
+
+<script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>
+<script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+<script defer src="{{ static_prefix }}/app.js"></script>
+<script defer src="{{ static_prefix }}/theme.js"></script>
+<script defer src="{{ static_prefix }}/how.js"></script>
+</body>
+</html>

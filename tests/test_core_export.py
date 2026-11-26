@@ -69,7 +69,7 @@ def test_export_anki(sample, tmp_path):
     fields = {r[1].split("\x1f")[5]: (r[1].split("\x1f"), r[2]) for r in rows}
     f, tags = fields["mcts-2"]
     assert "\\(P(s,a)\\)" in f[1] and "\\[U(s,a)" in f[1]
-    assert f[2] == "Monte Carlo Tree Search" and f[4] == "formula"
+    assert f[2] == "Monte Carlo Tree Search" and f[4] == "How it works"
     assert "monte-carlo-tree-search" in tags.split() and "puct" in tags.split()
     # a card without t_s links to its section start
     assert "t=497s" in fields["mcts-2"][0][3] and "t=520s" in fields["mcts-1"][0][3]
@@ -90,6 +90,6 @@ def test_export_md(sample, tmp_path):
     assert "## Monte Carlo Tree Search [▶ 8:17](https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=497s)" in text
     assert "**1.** What are the three steps of one MCTS simulation in AlphaZero?" in text
     assert "> 1. **Select**: walk down the tree with PUCT." in text
-    assert "> `how` · [▶ 8:40](https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=520s) · #mcts" in text
+    assert "> How it works · [▶ 8:40](https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=520s) · #mcts" in text
     assert "**5.** Roughly how many legal moves" in text
     assert "$$U(s,a)" in text  # LaTeX untouched

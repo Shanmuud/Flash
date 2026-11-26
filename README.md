@@ -1,6 +1,6 @@
 # podcast-flashcards
 
-Turn any YouTube podcast or lecture into a **Dwarkesh-style flashcard deck**: a clean web page with sections that jump to the video, "+" to reveal answers, a built-in **review mode** with spaced repetition, and **Anki** + Markdown exports.
+Turn any YouTube podcast or lecture into a short deck of its **best ideas**: why/how prompts with real explanations, and **diagrams you can step through**, drawn from the video's own content. Life stories, banter and advice are left out. Built-in spaced **review**, plus **Anki** and Markdown exports. Your own AI agent writes the cards; this tool supplies the rules, checks the result and builds the pages. The reading format is inspired by [Dwarkesh Patel's flashcards](https://flashcards.dwarkesh.com/); it is not affiliated.
 
 It's an **MCP server**, so it plugs into the agent you already use: Claude Code, Codex, Cursor, or any MCP client.
 
@@ -8,7 +8,7 @@ It's an **MCP server**, so it plugs into the agent you already use: Claude Code,
 
 ```
 you: make flashcards from https://www.youtube.com/watch?v=X_ZVSPcZhtw
-agent: fetch_video → get_card_guidelines → writes cards per chapter → save_deck
+agent: fetch_video → get_card_guidelines → picks the best ideas → save_deck
       → ~/.podcast-flashcards/decks/<slug>/index.html  (+ flashcards.apkg, flashcards.md)
 ```
 
@@ -17,9 +17,11 @@ agent: fetch_video → get_card_guidelines → writes cards per chapter → save
 Requires [uv](https://docs.astral.sh/uv/) (for `uvx`). Python 3.11+ is fetched automatically.
 
 ### Claude Code
+From a local checkout (works today):
 ```bash
-claude mcp add podcast-flashcards -- uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards
+claude mcp add podcast-flashcards -- uvx --from /path/to/podcast-flashcards podcast-flashcards
 ```
+Once the repo is published, swap the path for `git+https://github.com/<your-account>/podcast-flashcards.git`.
 Or install the plugin in `integrations/claude-code/`, which adds the MCP server, a `make-podcast-cards` skill, `/flashcards <url>` and `/flashcards-setup`.
 
 ### Codex
@@ -42,6 +44,8 @@ For dev, use the `*.local.json` variants in `integrations/`; they point `uvx --f
 - **Open the deck:** `~/.podcast-flashcards/decks/<slug>/index.html` works straight from disk. `~/.podcast-flashcards/index.html` lists all your decks.
 - **Review:** press *Review* on the page. Space reveals, `1` = again, `2` = good. The schedule lives in your browser.
 - **Anki:** import `flashcards.apkg`.
+- **Make it yours:** ☆ star a card, ✎ edit its front, cue or back, or filter by category or ★ Starred. Stars and edits stay in this browser, so use the toolbar's *“N edited · save them”* link to download **your cards as Markdown** or an **edited `deck.json`**. To rebuild the Anki deck with your edits, hand that `deck.json` to your agent and say "save this deck".
+- **Why this card?** Every card links to `how.html`, which shows the decision tree, the category it landed in, and what the deck is built on.
 
 ## Personalization
 

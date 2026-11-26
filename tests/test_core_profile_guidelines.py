@@ -70,11 +70,98 @@ def test_guidelines_cover_the_rules_and_profile():
     assert "**expert**" in text and "ships ML systems" in text and "scaling, RL" in text
     assert "**de**" in text and "don't use analogies" in text and "use LaTeX freely" in text
     assert '"profile_used": "ml-engineer"' in text
-    for kind in ("concept", "why", "how", "number", "formula", "compare", "example"):
+    for kind in ("surprise", "aha", "unique", "model", "debate", "number", "term"):
         assert f"`{kind}`" in text
+    assert "hook" in text and "personal history" in text
+    assert "failure stories" in text and "no mechanism/cause/trade-off" in text
+    # the rules must not contradict themselves (older versions asked for these)
+    for old in ("Cover the **whole** video", "name them in the hook", "Follow the video's sections", '"who":'):
+        assert old not in text
 
 
 def test_guidelines_default_profile_from_home(tmp_path, monkeypatch):
     monkeypatch.setenv(P.ENV_HOME, str(tmp_path))
     P.update_profile({"cards_per_section": [2, 3]})
     assert "2-3 cards per section" in G.render_guidelines()
+
+
+def test_quality_warnings_flag_form_but_not_good_cards():
+    from podcast_flashcards.deck import quality_warnings
+    def deck(*cards):
+        return {"video": {"channel": "Jane Host"}, "sections": [{"title": "t", "cards": list(cards)}]}
+    good = {"id": "ok", "q": "Why does netting cut settlement?", "a": "Only the net amount moves."}
+    assert quality_warnings(deck(good)) == []
+    bad = quality_warnings(deck(
+        good, {"id": "stmt", "q": "UPI is fast.", "a": "Yes."},
+        {"id": "life", "q": "How did the startup begin?", "a": "She grew up in Pune."},
+        {"id": "host", "q": "Why is it free?", "a": "Jane Host says so."},
+        {"id": "long", "q": "Why " + "x" * 170 + "?", "a": "y"}))
+    joined = " | ".join(bad)
+    for cid in ("stmt", "life", "host", "long"):
+        assert cid in joined
+    assert not any("ok" in w.split(": ")[-1].split(", ") for w in bad)
+
+
+def test_quality_warnings_two_questions_on_front():
+    from podcast_flashcards.deck import quality_warnings
+
+    def deck(*cards):
+        return {"video": {"channel": ""}, "sections": [{"title": "t", "cards": list(cards)}]}
+
+    single = {"id": "one", "q": "Why does netting cut settlement?", "a": "Only the net amount moves."}
+    double_mark = {"id": "two-q", "q": "What is NPCI? And who runs it?", "a": "A switchboard for banks."}
+    compound = {"id": "compound", "q": "What is UPI, and why is it free?", "a": "A layer on NPCI rails."}
+    assert quality_warnings(deck(single)) == []
+    multi = [w for w in quality_warnings(deck(single, double_mark, compound)) if "one question" in w]
+    assert len(multi) == 1 and "two-q" in multi[0] and "compound" in multi[0]
+    ids = {x.strip() for x in multi[0].split(": ", 1)[-1].split(", ")}
+    assert ids == {"two-q", "compound"}
+
+
+def test_skipped_entry_with_lesson_signals_warns():
+    from podcast_flashcards.deck import quality_warnings
+
+    deck = {
+        "video": {"channel": ""},
+        "sections": [{"title": "t", "start_s": 0, "cards": [
+            {"id": "a", "q": "Why?", "a": "Because.", "kind": "aha"},
+        ]}],
+        "skipped": [{"title": "10 nm cobalt pivot", "start_s": 1, "reason": "cobalt yield trade-off story"}],
+    }
+    assert any("skipped entry" in w for w in quality_warnings(deck))
+    deck["skipped"][0]["reason"] = "no mechanism/cause/trade-off"
+    assert not any("skipped entry" in w for w in quality_warnings(deck))
+
+
+def test_quality_warnings_long_answer():
+    from podcast_flashcards.deck import quality_warnings
+
+    long_a = " ".join(["word"] * 75)
+    deck = {"video": {"channel": ""}, "sections": [{"title": "t", "cards": [
+        {"id": "long", "q": "Why?", "a": long_a, "kind": "aha"},
+        {"id": "ok", "q": "Why?", "a": "Two short sentences here.", "kind": "aha"},
+    ]}]}
+    hits = [w for w in quality_warnings(deck) if "70 words" in w]
+    assert len(hits) == 1 and "long" in hits[0] and "ok" not in hits[0]
+
+
+def test_quality_warnings_quote_overlap_with_answer():
+    from podcast_flashcards.deck import quality_warnings
+
+    def deck(*cards):
+        return {"video": {"channel": ""}, "sections": [{"title": "t", "cards": list(cards)}]}
+
+    good = {
+        "id": "aligned",
+        "q": "Why use netting?",
+        "a": "Netting reduces gross settlement volume between banks.",
+        "quote": "Netting reduces gross settlement volume between participating banks.",
+    }
+    bad = {
+        "id": "tangential",
+        "q": "Why use netting?",
+        "a": "Netting reduces gross settlement volume between banks.",
+        "quote": "The weather in Mumbai was unusually humid that week.",
+    }
+    assert not any("aligned" in w for w in quality_warnings(deck(good)))
+    assert any("tangential" in w for w in quality_warnings(deck(bad)))

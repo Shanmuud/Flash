@@ -142,7 +142,15 @@ def test_save_deck_returns_errors_and_saves_nothing(home, sample):
     assert res["ok"] is False and len(res["errors"]) == 2
     assert "sections[0].cards[1].kind" in res["errors"][0]
     assert not (home / "decks").exists()
-    assert S.save_deck("{not json")["errors"][0].startswith("deck: not valid JSON")
+    assert "expected the deck JSON object" in S.save_deck("{not json")["errors"][0]
+
+
+def test_save_deck_loads_json_file_path(home, sample, tmp_path):
+    path = tmp_path / "incoming.json"
+    path.write_text(json.dumps(sample), encoding="utf-8")
+    res = S.save_deck(str(path))
+    assert res["ok"] is True, res
+    assert json.loads(Path(res["paths"]["deck_json"]).read_text(encoding="utf-8"))["slug"] == sample["slug"]
 
 
 def test_save_deck_without_render_module(home, sample, monkeypatch):

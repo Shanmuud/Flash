@@ -17,14 +17,39 @@ from typing import Any, Iterable, List, Mapping, Optional
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from .deck import timestamp_url
+from .deck import KIND_LABELS, KINDS, lens, timestamp_url
 from .export_anki import markdown_to_html
+from .figures import figure_html
+from .images import image_html
 
 PKG = Path(__file__).resolve().parent
 TEMPLATES = PKG / "templates"
 STATIC = PKG / "static"
 
 _MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+
+# The leaves of the card-writing decision tree (see guidelines.py), in the order
+# the guidelines ask the agent to try them.
+KIND_INFO = [
+    {"kind": "surprise", "label": "Wait, what?", "trigger": "It breaks what you'd expect",
+     "rule": "Ask for what's really going on."},
+    {"kind": "aha", "label": "Aha", "trigger": "A reason that makes something click",
+     "rule": "Ask why. The answer gives the reason."},
+    {"kind": "unique", "label": "Only here", "trigger": "An inside story you'd only get from this episode",
+     "rule": "Keep what it shows, not who it happened to."},
+    {"kind": "model", "label": "How it works", "trigger": "A mechanism or path you could draw",
+     "rule": "Trace it, or name the steps."},
+    {"kind": "debate", "label": "Opinion", "trigger": "One person's view, a prediction, or a disagreement",
+     "rule": "Say it's an argument, and keep the hedges."},
+    {"kind": "number", "label": "Number to keep", "trigger": "A number the argument rests on",
+     "rule": "Orders of magnitude, never trivia."},
+    {"kind": "term", "label": "Word to know", "trigger": "Jargon the rest of the episode needs",
+     "rule": "Ask what it does."},
+]
+_ATTRIBUTION = re.compile(
+    r"\b(according to|in (?:his|her|their) (?:view|words)|predicts?|predicted|argues?|argued|"
+    r"(?:guest|speaker|host|founder|he|she|they)\s+(?:says|said|thinks|believes|expects|suggests|claims))\b",
+    re.I)
 
 
 def _env() -> Environment:
@@ -82,6 +107,132 @@ def month_label(created: str) -> str:
     return f"{_MONTHS[d.month - 1]} {d.year}"
 
 
+def duration_label(seconds) -> str:
+    s = int(seconds or 0)
+    if not s:
+        return ""
+    h, m = s // 3600, s % 3600 // 60
+    return f"{h}h {m:02d}m" if h else f"{m}m"
+
+
+_NAMED = re.compile(r"\bper (?:[A-Z][a-z]+)(?: [A-Z][a-z]+)?")
+
+
+def attribution_phrase(card: Mapping[str, Any]) -> str:
+    """Who holds the view: the card's `who` field, else wording like "per Harshil" or "argues"."""
+    if _nonempty(card.get("who")):
+        return str(card["who"]).strip()
+    text = f"{card.get('q') or ''} {card.get('a') or ''}"
+    m = _NAMED.search(text) or _ATTRIBUTION.search(text)
+    return m.group(0).strip() if m else ""
+
+
+def is_attributed(card: Mapping[str, Any]) -> bool:
+    """True if the card is someone's view: an Opinion card, a `who`, or wording that names who holds it."""
+    if (card.get("kind") or "") == "debate" or _nonempty(card.get("who")):
+        return True
+    return bool(attribution_phrase(card))
+
+
+def _nonempty(v: Any) -> bool:
+    return isinstance(v, str) and bool(v.strip())
+
+
+# ------------------------------------------------------------ transcript quotes
+_TS_LINE = re.compile(r"^\[(?:(\d+):)?(\d+):(\d+)\]\s*(?:\[([^\]]+)\]\s*)?(.*)$")
+_STOP = set("""a an and are as at be but by for from has have in into is it its of on or
+that the their them they this to was were what which who why will with you your how does
+did do not no so than then there these those about after before can could would should""".split())
+
+
+def parse_transcript(text: str) -> List[tuple]:
+    """[(t_s, speaker, text)] from transcript.md lines like "[1:02:03] [Name] words"."""
+    out, speaker = [], ""
+    for line in (text or "").splitlines():
+        m = _TS_LINE.match(line.strip())
+        if not m:
+            continue
+        h, mi, se, who, body = m.groups()
+        if who:
+            speaker = who
+        out.append((int(h or 0) * 3600 + int(mi) * 60 + int(se), speaker, body.strip()))
+    return out
+
+
+def _words(s: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9₹]+", (s or "").lower()) if len(w) > 2 and w not in _STOP}
+
+
+def _norm(s: str) -> str:
+    """Lowercase words only, so a quote matches the transcript despite punctuation, tags and dashes."""
+    s = re.sub(r"\[[^\]]*\]", " ", s or "")
+    return " ".join(re.findall(r"[a-z0-9₹%]+", s.lower()))
+
+
+def verify_quote(card: Mapping[str, Any], segs: List[tuple]) -> Optional[dict]:
+    """The card's own `quote`, if it appears word for word in the transcript; else None.
+
+    Quotes are chosen by the agent for each card. This only checks they are real, so the
+    page never shows a line as evidence unless it was actually said."""
+    q = card.get("quote")
+    if not _nonempty(q) or not segs:
+        return None
+    want = _norm(q)
+    if len(want) < 12:
+        return None
+    found = None
+    for st, _who, body in segs:                      # inside one timestamped paragraph
+        if want in _norm(body):
+            found = st
+            break
+    if found is None:                                # or running across a paragraph break
+        for i in range(len(segs) - 1):
+            if want in _norm(segs[i][2] + " " + segs[i + 1][2]):
+                found = segs[i][0]
+                break
+    if found is None:
+        return None
+    return {"text": str(q).strip(), "t": found, "ts": short_ts(found)}
+
+
+def unverified_quotes(deck: Mapping[str, Any], transcript: str) -> List[str]:
+    """Ids of cards whose `quote` is not found word for word in the transcript."""
+    segs = parse_transcript(transcript)
+    bad = []
+    for section in deck.get("sections") or []:
+        for card in section.get("cards") or []:
+            if _nonempty(card.get("quote")) and not verify_quote(card, segs):
+                bad.append(card.get("id") or "?")
+    return bad
+
+
+def kind_counts(deck: Mapping[str, Any]) -> List[dict]:
+    counts = {k: 0 for k in KINDS}
+    for section in deck.get("sections") or []:
+        for card in section.get("cards") or []:
+            k = lens(card.get("kind") or "")
+            if k in counts:
+                counts[k] += 1
+    total = sum(counts.values()) or 1
+    return [dict(info, count=counts.get(info["kind"], 0),
+                 pct=round(100 * counts.get(info["kind"], 0) / total))
+            for info in KIND_INFO]
+
+
+def cards_per_section_target(deck: Mapping[str, Any]) -> List[int]:
+    """The [min, max] cards-per-section the deck was written against (profile, else 3-6)."""
+    try:
+        from .profile import load_profile
+        prof = load_profile()
+        if prof.get("name", "default") == (deck.get("profile_used") or "default"):
+            cps = prof.get("cards_per_section") or [3, 6]
+            if len(cps) == 2:
+                return [int(cps[0]), int(cps[1])]
+    except Exception:  # noqa: BLE001 - rendering must not fail on a bad profile
+        pass
+    return [3, 6]
+
+
 def md(text: str) -> Markup:
     return Markup(markdown_to_html(text or ""))
 
@@ -90,24 +241,37 @@ def card_count(deck: Mapping[str, Any]) -> int:
     return sum(len(s.get("cards") or []) for s in deck.get("sections") or [])
 
 
-def flatten_cards(deck: Mapping[str, Any]) -> List[dict]:
+def flatten_cards(deck: Mapping[str, Any], segs: Optional[List[tuple]] = None) -> List[dict]:
     """Stable list of {id, q, a, q_html, a_html, kind, t_s, section, n} for review mode."""
     out: List[dict] = []
     n = 0
-    for section in deck.get("sections") or []:
+    secs = deck.get("sections") or []
+    for si, section in enumerate(secs):
         title = section.get("title") or ""
+        start = section.get("start_s") or 0
+        end = secs[si + 1].get("start_s") if si + 1 < len(secs) else None
         for card in section.get("cards") or []:
             n += 1
+            t = card.get("t_s")
+            in_section = None if t is None else (t >= start and (end is None or t < end))
             out.append({
                 "id": card.get("id") or f"card-{n}",
                 "q": card.get("q") or "",
                 "a": card.get("a") or "",
                 "q_html": markdown_to_html(card.get("q") or ""),
                 "a_html": markdown_to_html(card.get("a") or ""),
-                "kind": card.get("kind") or "",
+                "fig_html": figure_html(card.get("figure")) + image_html(card.get("image")),
+                "kind": lens(card.get("kind") or ""),
+                "label": KIND_LABELS.get(lens(card.get("kind") or ""), ""),
+                "cue": card.get("cue") or "",
                 "t_s": card.get("t_s"),
+                "in_section": in_section,
                 "section": title,
                 "n": n,
+                "attributed": is_attributed(card),
+                "attribution": attribution_phrase(card),
+                "who": (card.get("who") or "").strip(),
+                "quote": verify_quote(card, segs or []),
             })
     return out
 
@@ -132,8 +296,10 @@ def render_deck(deck_dict: dict, out_dir) -> Path:
 
     video = deck_dict.get("video") or {}
     url = video.get("url") or ""
+    transcript = _read_transcript(out)
+    segs = parse_transcript(transcript)
     sections = []
-    for section in deck_dict.get("sections") or []:
+    for si, section in enumerate(deck_dict.get("sections") or [], start=1):
         start = section.get("start_s") or 0
         cards = []
         for i, card in enumerate(section.get("cards") or [], start=1):
@@ -141,13 +307,18 @@ def render_deck(deck_dict: dict, out_dir) -> Path:
             cards.append({
                 "id": card.get("id") or f"card-{i}",
                 "n": i,
+                "kind": lens(card.get("kind") or ""),
+                "label": KIND_LABELS.get(lens(card.get("kind") or ""), ""),
+                "cue": card.get("cue") or "",
                 "q_html": md(card.get("q")),
                 "a_html": md(card.get("a")),
+                "figure": Markup(figure_html(card.get("figure")) + image_html(card.get("image"))),
                 "watch_url": youtube_at(url, t_s) if (t_s is not None and url) else None,
                 "ts": short_ts(t_s) if t_s is not None else "",
+                "quote": verify_quote(card, segs),
             })
-        sections.append({"title": section.get("title") or "", "cards": cards,
-                         "watch_url": youtube_at(url, start) if url else None, "ts": hms(start)})
+        sections.append({"title": section.get("title") or "", "cards": cards, "n": si,
+                         "watch_url": youtube_at(url, start) if url else None, "ts": short_ts(start)})
 
     title, subtitle = split_title(deck_dict.get("title") or "")
     n_cards = card_count(deck_dict)
@@ -155,21 +326,42 @@ def render_deck(deck_dict: dict, out_dir) -> Path:
             f"{n_cards} CARD{'' if n_cards == 1 else 'S'}"]
     in_library = out.parent.name == "decks"
 
-    html = _env().get_template("deck.html").render(
+    common = dict(
         deck=deck_dict,
         video=video,
         title=title,
         subtitle=subtitle,
         meta=" · ".join(m for m in meta if m),
+        month=month_label(deck_dict.get("created") or ""),
         sections=sections,
         n_cards=n_cards,
+        n_sections=len(sections),
+        duration=duration_label(video.get("duration_s")),
+        kinds=kind_counts(deck_dict),
+        skipped=deck_dict.get("skipped") or [],
         library_href="../../index.html" if in_library else None,
-        review_cards=flatten_cards(deck_dict),
-        transcript=_read_transcript(out),
+        review_cards=flatten_cards(deck_dict, segs),
         static_prefix="static",
     )
+    env = _env()
+    html = env.get_template("deck.html").render(transcript=transcript, **common)
     dest = out / "index.html"
     dest.write_text(html, encoding="utf-8")
+
+    core = sum(k["count"] for k in common["kinds"] if k["kind"] in ("surprise", "aha", "model", "unique"))
+    core_pct = round(100 * core / n_cards) if n_cards else 0
+    lo, hi = cards_per_section_target(deck_dict)
+    shape = [{"n": x["n"], "title": x["title"], "count": len(x["cards"]),
+              "status": "under" if len(x["cards"]) < lo else "over" if len(x["cards"]) > hi else "ok"}
+             for x in sections]
+    how = env.get_template("how.html").render(
+        target=[lo, hi], shape=shape,
+        shape_max=max([hi + 2] + [x["count"] for x in shape]),
+        profile_name=deck_dict.get("profile_used") or "default",
+        core_pct=core_pct,
+        n_single=sum(1 for x in sections if len(x["cards"]) == 1),
+        **common)
+    (out / "how.html").write_text(how, encoding="utf-8")
     return dest
 
 
@@ -194,6 +386,7 @@ def _iter_library_decks(library_dir: Path) -> Iterable[dict]:
             "subtitle": subtitle,
             "full_title": data.get("title") or slug,
             "channel": (data.get("video") or {}).get("channel") or "",
+            "thumbnail": (data.get("video") or {}).get("thumbnail") or "",
             "created": data.get("created") or "",
             "cards": n,
             "meta": " · ".join(x for x in (month_label(data.get("created") or ""),
