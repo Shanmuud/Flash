@@ -29,6 +29,7 @@ Copy `integrations/codex/config.toml` into `~/.codex/config.toml`, and the workf
 
 ### Cursor
 Copy `integrations/cursor/mcp.json` into `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`), and `integrations/cursor/.cursor/rules/flashcards.mdc` into your project rules.
+On first load Cursor may briefly show the server as failed while it starts; the tools still work once it is up.
 
 ### Local development
 ```bash

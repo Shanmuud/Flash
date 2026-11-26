@@ -14,13 +14,14 @@ from pathlib import Path
 from typing import Any
 
 ENV_HOME = "PODCAST_FLASHCARDS_HOME"
+ENV_COOKIES_BROWSER = "PODCAST_FLASHCARDS_COOKIES_BROWSER"
 
 DEFAULT_PROFILE: dict[str, Any] = {
     "name": "default",
-    "level": "beginner-intermediate",
-    "background": "CS undergrad; knows data structures, some ML",
-    "interests": ["AI", "RL", "systems"],
-    "cards_per_section": [3, 6],
+    "level": "general",
+    "background": "curious adult listener; no specialist field assumed",
+    "interests": [],
+    "cards_per_section": [2, 5],
     "style": {"analogies": True, "include_numbers": True, "math": "when essential"},
     "avoid": ["trivia about guests", "sponsor reads"],
     "language": "en",
@@ -64,8 +65,8 @@ def validate_profile(profile: dict) -> list[str]:
     errors: list[str] = []
     if not isinstance(profile, dict):
         return ["profile must be a JSON object"]
-    for key in ("name", "level", "background", "language"):
-        if key in profile and not isinstance(profile[key], str):
+    for key in ("name", "level", "background", "language", "cookies_from_browser"):
+        if key in profile and profile[key] is not None and not isinstance(profile[key], str):
             errors.append(f"{key}: must be a string")
     for key in ("interests", "avoid"):
         if key in profile and not _is_str_list(profile[key]):
@@ -105,6 +106,15 @@ def _read_stored(home=None) -> dict:
 def load_profile(home: str | os.PathLike | None = None) -> dict:
     """The active profile: defaults merged with <home>/profile.json (if any)."""
     return deep_merge(DEFAULT_PROFILE, _read_stored(home))
+
+
+def cookies_from_browser_name(home: str | os.PathLike | None = None) -> str:
+    """Browser name for yt-dlp cookiesfrombrowser (env overrides profile)."""
+    env = os.environ.get(ENV_COOKIES_BROWSER, "").strip()
+    if env:
+        return env
+    val = load_profile(home).get("cookies_from_browser")
+    return str(val).strip() if val else ""
 
 
 def save_profile(profile: dict, home: str | os.PathLike | None = None) -> Path:

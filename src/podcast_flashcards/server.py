@@ -96,7 +96,12 @@ def _coerce_deck_input(deck: dict[str, Any] | str) -> tuple[dict[str, Any] | Non
 
 # ------------------------------------------------------------------ tools
 @mcp.tool()
-def fetch_video(url: str, max_chars_per_section: int = 12000) -> dict:
+def fetch_video(
+    url: str,
+    max_chars_per_section: int = 12000,
+    transcript_text: str | None = None,
+    subtitle_path: str | None = None,
+) -> dict:
     """STEP 1. Fetch a YouTube video's title, metadata, chapters and English transcript.
 
     Returns {slug, title, video, sections: [{title, start_s, end_s, transcript}],
@@ -105,14 +110,27 @@ def fetch_video(url: str, max_chars_per_section: int = 12000) -> dict:
     Long chapters are split into "(part k/n)" sections of at most
     max_chars_per_section characters. Results are cached per video.
 
+    If YouTube rate-limits or blocks the fetch, pass `transcript_text` (pasted captions)
+    or `subtitle_path` (.vtt/.srt), or set PODCAST_FLASHCARDS_COOKIES_BROWSER / profile
+    `cookies_from_browser` and retry.
+
     Next: call get_card_guidelines(), read all sections, then write the deck.
     """
     max_chars = max(2000, int(max_chars_per_section))
-    cached = _cached_fetch(url, max_chars)
-    if cached:
-        cached["slug"] = deckmod.slugify(cached.get("slug") or cached.get("title") or "")
-        return cached
-    result = tmod.fetch(url, max_chars=max_chars)  # raises TranscriptError (shown to the agent)
+    if not transcript_text and not subtitle_path:
+        cached = _cached_fetch(url, max_chars)
+        if cached:
+            cached["slug"] = deckmod.slugify(cached.get("slug") or cached.get("title") or "")
+            return cached
+    if subtitle_path:
+        result = tmod.fetch_from_subtitle(url, subtitle_path, max_chars=max_chars)
+    elif transcript_text:
+        result = tmod.fetch_from_transcript_text(url, transcript_text, max_chars=max_chars)
+    else:
+        try:
+            result = tmod.fetch(url, max_chars=max_chars)
+        except tmod.TranscriptError as e:
+            raise tmod.TranscriptError(f"{e} {tmod.FETCH_FALLBACK_HINT}") from e
     # Always hand the agent a slug that save_deck accepts (lowercase [a-z0-9-]).
     result["slug"] = deckmod.slugify(result.get("slug") or result.get("title") or "")
     out_dir = deckmod.deck_dir(result["slug"])

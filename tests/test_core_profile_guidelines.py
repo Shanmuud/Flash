@@ -28,7 +28,7 @@ def test_update_profile_merges_saves_and_reloads(tmp_path):
     stored = json.loads((tmp_path / "profile.json").read_text(encoding="utf-8"))
     assert stored["level"] == "advanced"
     # None resets a key to its default
-    assert P.update_profile({"level": None}, home=tmp_path)["level"] == "beginner-intermediate"
+    assert P.update_profile({"level": None}, home=tmp_path)["level"] == "general"
 
 
 @pytest.mark.parametrize("patch, expect", [
@@ -66,7 +66,7 @@ def test_guidelines_cover_the_rules_and_profile():
     text = G.render_guidelines(prof)
     for word in ("Focused", "Precise", "Consistent", "Tractable", "Effortful", "why", "how"):
         assert word in text
-    assert "4-8 cards per section" in text
+    assert "8–12 cards per 30 minutes" in text
     assert "**expert**" in text and "ships ML systems" in text and "scaling, RL" in text
     assert "**de**" in text and "don't use analogies" in text and "use LaTeX freely" in text
     assert '"profile_used": "ml-engineer"' in text
@@ -82,7 +82,7 @@ def test_guidelines_cover_the_rules_and_profile():
 def test_guidelines_default_profile_from_home(tmp_path, monkeypatch):
     monkeypatch.setenv(P.ENV_HOME, str(tmp_path))
     P.update_profile({"cards_per_section": [2, 3]})
-    assert "2-3 cards per section" in G.render_guidelines()
+    assert "hard cap 40" in G.render_guidelines()
 
 
 def test_quality_warnings_flag_form_but_not_good_cards():

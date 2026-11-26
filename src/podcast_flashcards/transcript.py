@@ -9,10 +9,18 @@ from __future__ import annotations
 
 import html
 import re
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Iterable
 
 from .deck import fmt_ts, slugify, youtube_id
+from .profile import cookies_from_browser_name
+
+FETCH_FALLBACK_HINT = (
+    "Pass transcript_text or subtitle_path (.vtt/.srt) to fetch_video, "
+    "set PODCAST_FLASHCARDS_COOKIES_BROWSER (or profile cookies_from_browser), or retry later."
+)
 
 CHUNK_S = 600          # section length when the video has no chapters
 PARAGRAPH_S = 60       # one [mm:ss] paragraph per ~minute of speech
@@ -253,27 +261,171 @@ def transcript_markdown(result: dict) -> str:
     return "\n".join(lines)
 
 
-def fetch(url: str, max_chars: int = DEFAULT_MAX_CHARS, langs: tuple[str, ...] = ("en",)) -> dict:
-    """Network: download metadata + the best English caption track, then build_result()."""
+def _ydl_opts() -> dict[str, Any]:
+    opts: dict[str, Any] = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+    browser = cookies_from_browser_name()
+    if browser:
+        opts["cookiesfrombrowser"] = (browser.split(":")[0],)
+    return opts
+
+
+def _is_rate_limited(exc: BaseException) -> bool:
+    msg = str(exc).lower()
+    return "429" in msg or "too many requests" in msg
+
+
+def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict, str]:
+    """yt-dlp metadata + best caption track body, with retries on rate limits."""
     try:
         import yt_dlp
     except ImportError as e:  # pragma: no cover
         raise TranscriptError("yt-dlp is not installed (pip install yt-dlp)") from e
 
-    opts: dict[str, Any] = {"quiet": True, "no_warnings": True, "skip_download": True,
-                            "noplaylist": True}
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            with yt_dlp.YoutubeDL(_ydl_opts()) as ydl:
+                info = ydl.extract_info(url, download=False)
+                if info.get("_type") == "playlist":
+                    raise TranscriptError("that URL is a playlist; pass a single video URL")
+                track = pick_track(info, langs)
+                if track is None:
+                    raise TranscriptError(
+                        f"no {'/'.join(langs)} captions (manual or automatic) for this video")
+                vtt = ydl.urlopen(track["url"]).read().decode("utf-8", "replace")
+                return info, track, vtt
+        except TranscriptError:
+            raise
+        except Exception as e:
+            last_err = e
+            if _is_rate_limited(e) and attempt < 2:
+                time.sleep(2 ** attempt)
+                continue
+            raise TranscriptError(f"yt-dlp failed: {e}. {FETCH_FALLBACK_HINT}") from e
+    raise TranscriptError(f"yt-dlp failed after retries: {last_err}. {FETCH_FALLBACK_HINT}") from last_err
+
+
+def metadata_only(url: str) -> dict:
+    """Title and duration when captions come from a file."""
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-            if info.get("_type") == "playlist":
-                raise TranscriptError("that URL is a playlist; pass a single video URL")
-            track = pick_track(info, langs)
-            if track is None:
-                raise TranscriptError(
-                    f"no {'/'.join(langs)} captions (manual or automatic) for this video")
-            vtt = ydl.urlopen(track["url"]).read().decode("utf-8", "replace")
+        info, _, _ = extract_info(url)
+        return info
     except TranscriptError:
-        raise
-    except Exception as e:  # yt-dlp raises many types (DownloadError, HTTPError, ...)
-        raise TranscriptError(f"yt-dlp failed: {e}") from e
+        vid = youtube_id(url) or ""
+        return {
+            "title": "Untitled video",
+            "id": vid,
+            "duration": 0,
+            "webpage_url": url,
+        }
+
+
+def parse_srt(text: str) -> list[Cue]:
+    """Minimal SRT → cues (same shape as parse_vtt output)."""
+    cues: list[Cue] = []
+    blocks = re.split(r"\r?\n\r?\n", text.replace("\ufeff", "").strip())
+    ts_re = re.compile(
+        r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*"
+        r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})"
+    )
+    for block in blocks:
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if len(lines) < 2:
+            continue
+        idx = 0
+        if lines[0].isdigit():
+            idx = 1
+        if idx >= len(lines):
+            continue
+        m = ts_re.match(lines[idx])
+        if not m:
+            continue
+        start = _secs(m.group(1), m.group(2), m.group(3), m.group(4))
+        end = _secs(m.group(5), m.group(6), m.group(7), m.group(8))
+        body = [clean_line(ln) for ln in lines[idx + 1 :]]
+        body = [ln for ln in body if ln]
+        if body:
+            cues.append(Cue(start, end, body))
+    return cues
+
+
+def fetch_from_subtitle(url: str, subtitle_path: str | Path, max_chars: int = DEFAULT_MAX_CHARS) -> dict:
+    """Build fetch_video payload from a local caption file + metadata when possible."""
+    path = Path(subtitle_path)
+    if not path.is_file():
+        raise TranscriptError(f"subtitle_path not found: {path}")
+    raw = path.read_text(encoding="utf-8", errors="replace")
+    if path.suffix.lower() == ".srt":
+        segments = dedupe(parse_srt(raw))
+    else:
+        segments = dedupe(parse_vtt(raw))
+    if not segments:
+        raise TranscriptError("subtitle file has no parseable captions")
+    info = metadata_only(url)
+    vtt_for_build = raw if path.suffix.lower() != ".srt" else _segments_to_vtt(segments)
+    track = {"lang": "en", "auto": path.suffix.lower() != ".vtt"}
+    return build_result(info, vtt_for_build, url, max_chars, track)
+
+
+def _vtt_clock(seconds: float) -> str:
+    s = max(0, int(seconds))
+    h, rem = divmod(s, 3600)
+    m, sec = divmod(rem, 60)
+    return f"{h:02d}:{m:02d}:{sec:02d}"
+
+
+def _segments_to_vtt(segments: list[Segment]) -> str:
+    lines = ["WEBVTT", ""]
+    for seg in segments:
+        end = seg.start + 2.0
+        lines.append(f"{_vtt_clock(seg.start)}.000 --> {_vtt_clock(end)}.000")
+        lines.append(seg.text)
+        lines.append("")
+    return "\n".join(lines)
+
+
+def fetch_from_transcript_text(
+    url: str,
+    transcript_text: str,
+    max_chars: int = DEFAULT_MAX_CHARS,
+) -> dict:
+    """Use agent-supplied transcript text (e.g. pasted captions) when YouTube fetch fails."""
+    text = (transcript_text or "").strip()
+    if not text:
+        raise TranscriptError("transcript_text is empty")
+    info = metadata_only(url)
+    segments: list[Segment] = []
+    for i, line in enumerate(text.splitlines()):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        ts_m = re.match(r"^\[(\d+):(\d{2})(?::(\d{2}))?\]", line)
+        if ts_m:
+            h, m, s = int(ts_m.group(1) or 0), int(ts_m.group(2)), int(ts_m.group(3) or 0)
+            if ts_m.group(3) is None and h > 60:
+                s, m, h = h % 60, h // 60, 0
+            body = line[ts_m.end() :].strip()
+            body = re.sub(r"^\[[^\]]+\]\s*", "", body).strip()
+            if body:
+                segments.append(Segment(h * 3600 + m * 60 + s, body))
+        else:
+            segments.append(Segment(float(i), line))
+    if not segments:
+        raise TranscriptError("transcript_text has no usable lines")
+    duration = int(info.get("duration") or 0)
+    sections = sectionize(segments, info.get("chapters"), duration or int(segments[-1].start), max_chars=max_chars)
+    title = (info.get("title") or "Untitled video").strip()
+    video = video_meta(info, url)
+    return {
+        "slug": slugify(title),
+        "title": title,
+        "video": video,
+        "captions": {"lang": "en", "auto": True, "chapters": bool(info.get("chapters"))},
+        "sections": sections,
+    }
+
+
+def fetch(url: str, max_chars: int = DEFAULT_MAX_CHARS, langs: tuple[str, ...] = ("en",)) -> dict:
+    """Network: download metadata + the best English caption track, then build_result()."""
+    info, track, vtt = extract_info(url, langs)
     return build_result(info, vtt, url, max_chars, track)

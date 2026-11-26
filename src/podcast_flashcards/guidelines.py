@@ -47,6 +47,10 @@ risk). A painful node story is often the best card in the deck.
 **Only skip:** banter, sponsor reads, pure biographies, career advice, politics, and anecdotes with
 **no** mechanism, cause, or trade-off you can put on the back of a card.
 
+**Advice and leadership talks:** skip pep talks, leadership stories and inspiration unless they teach a
+**mechanism** (cause, trade-off, or testable claim). Keep something like *oxytocin builds trust* only when
+the speaker explains **why** — not a slogan with no causal chain.
+
 Always drop: personal history, founder journeys, biographies, careers, introductions, banter,
 jokes, sponsor reads, life advice, politics and off-topic opinion. Don't put hosts or guests
 in the cards.
@@ -64,8 +68,9 @@ argument made here") without attaching a person.
   **13.5 nm** light, far shorter than earlier tools, so one exposure draws finer features without
   extra passes."
 - **Cue (`cue`)**: leave it out. The front already says what to recall.
-- **Quote (`quote`, optional)**: one line from the transcript, word for word, that shows the
-  back is true. save_deck hides it if it isn't really there. Never use a line that only sounds related.
+- **Quote (`quote`, optional)**: one line from the transcript **word for word** — captions must match verbatim even if
+  the wording is messy. Pick a **clean passage** that still proves the back; fix garbled words only in the **answer**, not in
+  `quote`. save_deck hides quotes that are not really there.
 - **Image (`image`, optional)**: when a **diagram or structure** already exists (cross-section, plot,
   architecture sketch) on Wikipedia or similar with a clear licence. Search Wikimedia Commons first;
   include `url`, `alt`, `credit`, `license`, and `source_page`. **Never** use logos, brand marks,
@@ -97,13 +102,15 @@ argument made here") without attaching a person.
 
 - Fronts stand alone: never "this" or "the approach" for something on another card.
 - Plain words. Define jargon the first time. Markdown; math in `$...$` or `$$...$$`.
-- Don't invent facts or numbers. Leave out anything garbled in the captions.
+- Don't invent facts or numbers. Clarify garbled captions in the **answer** only; keep the **quote** verbatim.
 
 ## Deck shape
 
-- Regroup into topics; don't copy the video's chapter list. Give each a short title of its own,
-  set `start_s` to where it starts in the video, and keep topics in time order.
-- About **{cards_min}-{cards_max} cards per section**, more for the core of the video. Never pad.
+- Merge the transcript into **4–9 idea topics** named by the idea (not YouTube chapters). Never use
+  "Part N (0:00–10:00)", "<Untitled Chapter 1>", sponsor chapters, or joke/raw chapter titles.
+  Set `start_s` where each topic starts; keep time order.
+- **Deck size:** about **8–12 cards per 30 minutes** of idea-dense talk, **hard cap 40**. Advice or motivational
+  talks may finish at **5–15** cards; a short deck is fine. Within a topic, keep only **2–5 strong cards**; never pad.
 - Within a topic, order cards so each builds on the last.
 - Set `t_s` only where the `[mm:ss]` markers show it.
 - `title`: "<Short subject>: <what it explains>". Don't use the video's clickbait or people's names.
@@ -182,12 +189,11 @@ def render_guidelines(profile: dict | None = None) -> str:
     """The full instruction block: rules + the active profile + output schema."""
     p = profile if profile is not None else load_profile()
     style = p.get("style") or {}
-    cps = p.get("cards_per_section") or [3, 6]
-    rules = GUIDELINES.format(cards_min=cps[0], cards_max=cps[1])
+    rules = GUIDELINES
     prof = PROFILE_BLOCK.format(
         level=p.get("level", "beginner-intermediate"),
         background=p.get("background") or "not specified",
-        interests=", ".join(p.get("interests") or []) or "not specified",
+        interests=", ".join(p.get("interests") or []) or "none set — write for a general reader",
         language=p.get("language", "en"),
         analogies=_yes_no(style.get("analogies", True),
                           "welcome, when an analogy makes an idea click (put it in the answer)",

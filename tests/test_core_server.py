@@ -104,7 +104,7 @@ def test_fetch_video_error_propagates(home, monkeypatch):
 def test_guidelines_include_profile(home):
     S.update_profile({"level": "advanced", "cards_per_section": [2, 4]})
     text = S.get_card_guidelines()
-    assert "**advanced**" in text and "2-4 cards per section" in text and "save_deck" in text
+    assert "**advanced**" in text and "hard cap 40" in text and "save_deck" in text
 
 
 def test_save_deck_writes_everything(home, sample):
@@ -170,7 +170,7 @@ def test_save_deck_without_render_module(home, sample, monkeypatch):
 
 
 def test_profile_tools(home):
-    assert S.get_profile()["level"] == "beginner-intermediate"
+    assert S.get_profile()["level"] == "general"
     out = S.update_profile({"interests": ["economics"], "style": {"analogies": False}})
     assert out["interests"] == ["economics"] and out["style"]["analogies"] is False
     assert out["style"]["math"] == "when essential"
@@ -190,7 +190,9 @@ def test_registered_tools_and_prompt():
     tools = {t.name: t for t in asyncio.run(S.mcp.list_tools())}
     assert set(tools) == {"fetch_video", "get_card_guidelines", "save_deck", "list_decks",
                           "get_profile", "update_profile"}
-    assert set(tools["fetch_video"].inputSchema["properties"]) == {"url", "max_chars_per_section"}
+    assert set(tools["fetch_video"].inputSchema["properties"]) == {
+        "url", "max_chars_per_section", "transcript_text", "subtitle_path",
+    }
     assert tools["fetch_video"].inputSchema["required"] == ["url"]
     assert "STEP 1" in tools["fetch_video"].description
     prompts = asyncio.run(S.mcp.list_prompts())

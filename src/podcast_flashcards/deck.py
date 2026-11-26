@@ -236,6 +236,15 @@ that the their them they this to was were what which who why will with you your 
 did do not no so than then there these those about after before can could would should""".split())
 _QUOTE_OVERLAP_MIN = 0.2
 _BACK_WORD_WARN = 70
+DECK_CARD_CAP = 40
+# Upper bound before warning: ~12 cards per 30 minutes of idea-dense talk (range 8–12).
+_CARDS_PER_30MIN_BUDGET = 12
+_BAD_SECTION_TITLE = re.compile(
+    r"(?i)(<untitled\s+chapter|untitled\s+chapter|"
+    r"part\s+\d+\s*\(\s*\d{1,2}:\d{2}"
+    r"|\(\s*0:\d{1,2}:\d{2}\s*[-–]\s*0:\d{1,2}:\d{2}\s*\)|"
+    r"^\s*part\s+\d+\s*[-–]\s*\d|sponsor|advertisement|promo\b)"
+)
 _MD_NOISE = re.compile(r"[*_`#\[\]()>|]")
 _SKIP_LESSON = re.compile(
     r"\b(why|because|failed|failure|delay|delayed|yield|trade-?off|tradeoff|cost|costs|"
@@ -248,6 +257,21 @@ _SKIP_OK_REASON = re.compile(r"no mechanism/cause/trade-off", re.I)
 def _word_count(text: str) -> int:
     cleaned = _MD_NOISE.sub(" ", text or "")
     return len(cleaned.split())
+
+
+def deck_card_budget(duration_s: int) -> int:
+    """Soft card budget from video length (8–12 per 30 min, hard cap 40)."""
+    d = max(0, int(duration_s or 0))
+    if d == 0:
+        return DECK_CARD_CAP
+    return min(DECK_CARD_CAP, max(5, round((d / 1800) * _CARDS_PER_30MIN_BUDGET)))
+
+
+def section_title_looks_like_raw_chapter(title: str) -> bool:
+    t = (title or "").strip()
+    if not t:
+        return True
+    return bool(_BAD_SECTION_TITLE.search(t))
 
 
 def _multi_question(q: str) -> bool:
@@ -277,6 +301,8 @@ def quality_warnings(deck: dict) -> list[str]:
     They catch form (no prompt, a person's story, a host's name), not whether a card is good."""
     sections = deck.get("sections") or []
     cards = [c for s in sections for c in s.get("cards") or []]
+    n_cards = len(cards)
+    n_sec = len(sections)
     host = str((deck.get("video") or {}).get("channel") or "").strip()
     out = []
 
@@ -311,10 +337,27 @@ def quality_warnings(deck: dict) -> list[str]:
          [cid(c) for c in cards if _PERSONAL.search(words(c))])
     if len(host) > 3:
         flag(f"names the host or channel ({host})", [cid(c) for c in cards if host.lower() in words(c).lower()])
-    if len(sections) > 18:
-        out.append(f"{len(sections)} sections: regroup into 10-18 topics, not one per chapter")
-    if len(cards) > 60:
-        out.append(f"{len(cards)} cards: keep only the best (60 at most)")
+    if n_sec > 9:
+        out.append(f"{n_sec} topics: merge into 4–9 idea topics, not one per chapter")
+    elif 0 < n_sec < 4 and n_cards >= 8:
+        out.append(f"{n_sec} topics: group related ideas into 4–9 named topics")
+    bad_titles = [str(s.get("title") or "?")[:50] for s in sections if section_title_looks_like_raw_chapter(s.get("title") or "")]
+    if bad_titles:
+        out.append(
+            "section title looks like a raw chapter or placeholder; name the idea instead: "
+            + ", ".join(bad_titles)
+        )
+    duration = int((deck.get("video") or {}).get("duration_s") or 0)
+    budget = deck_card_budget(duration)
+    if n_cards > DECK_CARD_CAP:
+        out.append(f"{n_cards} cards: hard cap is {DECK_CARD_CAP}; cut the weakest")
+    elif duration > 0 and n_cards > budget:
+        out.append(
+            f"{n_cards} cards: budget for a {duration // 60}-minute talk is about {budget} "
+            f"(~8–12 per 30 min, cap {DECK_CARD_CAP}); cut the weakest"
+        )
+    elif duration == 0 and n_cards > DECK_CARD_CAP:
+        out.append(f"{n_cards} cards: hard cap is {DECK_CARD_CAP}; cut the weakest")
     suspect = []
     for item in deck.get("skipped") or []:
         if not isinstance(item, dict):
