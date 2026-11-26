@@ -300,11 +300,13 @@ def quality_warnings(deck: dict) -> list[str]:
           if _nonempty_str(c.get("quote")) and _quote_answer_overlap_low(c["quote"], c.get("a") or "")])
     flag("answer is long (over 70 words); aim for two short sentences or three bullets",
          [cid(c) for c in cards if _word_count(c.get("a") or "") > _BACK_WORD_WARN])
-    from .images import image_credit_generic, image_credit_missing
+    from .images import image_credit_generic, image_credit_missing, image_looks_like_brand_mark
     flag("image is missing credit or license",
          [cid(c) for c in cards if isinstance(c.get("image"), dict) and image_credit_missing(c["image"])])
     flag("image credit is generic; use the author from the Commons file page",
          [cid(c) for c in cards if isinstance(c.get("image"), dict) and image_credit_generic(c["image"])])
+    flag("image looks like a logo or brand mark; use a mechanism diagram or a `figure` instead",
+         [cid(c) for c in cards if isinstance(c.get("image"), dict) and image_looks_like_brand_mark(c["image"])])
     flag("reads like someone's personal history; keep the idea, drop the person",
          [cid(c) for c in cards if _PERSONAL.search(words(c))])
     if len(host) > 3:

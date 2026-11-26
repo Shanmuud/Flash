@@ -37,6 +37,22 @@ def test_image_generic_credit_warning():
     assert any("generic" in w for w in quality_warnings(deck))
 
 
+def test_image_logo_brand_quality_warning():
+    deck = {"video": {"channel": ""}, "sections": [{"title": "t", "cards": [
+        {"id": "logo-1", "q": "Why?", "a": "Because.", "kind": "aha", "image": {
+            **GOOD,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/x/UPI_logo.svg",
+            "alt": "UPI logo",
+        }},
+    ]}]}
+    hits = [w for w in quality_warnings(deck) if "logo or brand" in w]
+    assert hits and "logo-1" in hits[0]
+    assert not any("logo or brand" in w for w in quality_warnings({
+        "video": {"channel": ""},
+        "sections": [{"title": "t", "cards": [{"id": "ok", "q": "Q?", "a": "A.", "kind": "aha", "image": GOOD}]}],
+    }))
+
+
 def test_image_html_shows_credit():
     html = I.image_html(GOOD)
     assert "img-credit" in html and "CC BY-SA" in html and "Phirosiberia" in html

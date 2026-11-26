@@ -21,6 +21,7 @@ _GENERIC_CREDIT = re.compile(
     r"wikipedia contributors|wikimedia commons|via contributor|unknown author|\(via ",
     re.I,
 )
+_BRAND_MARK = re.compile(r"\b(logo|brand)\b", re.I)
 _MAX_ALT = 240
 _MAX_CREDIT = 400
 _MAX_LICENSE = 120
@@ -66,6 +67,17 @@ def image_credit_generic(img: Mapping[str, Any]) -> bool:
     return bool(_GENERIC_CREDIT.search(str(img["credit"]))) or str(img["credit"]).strip().lower() in {
         "wikipedia", "wikimedia",
     }
+
+
+def image_looks_like_brand_mark(img: Mapping[str, Any]) -> bool:
+    """True when url, alt, local path or filename suggests a logo or brand asset."""
+    if not isinstance(img, dict):
+        return False
+    parts = [str(img.get(k) or "") for k in ("url", "alt", "local", "source_page")]
+    url = str(img.get("url") or "").strip()
+    if url:
+        parts.append(Path(urllib.parse.urlparse(url).path).name)
+    return bool(_BRAND_MARK.search(" ".join(parts)))
 
 
 def _valid_image_bytes(data: bytes) -> bool:

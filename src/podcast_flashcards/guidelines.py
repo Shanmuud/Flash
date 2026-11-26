@@ -66,12 +66,14 @@ argument made here") without attaching a person.
 - **Cue (`cue`)**: leave it out. The front already says what to recall.
 - **Quote (`quote`, optional)**: one line from the transcript, word for word, that shows the
   back is true. save_deck hides it if it isn't really there. Never use a line that only sounds related.
-- **Image (`image`, optional)**: when a standard picture already exists (Wikipedia, a paper with
-  a clear licence, NASA/NIST), link it instead of redrawing. Search Wikimedia Commons first;
-  include `url`, `alt`, `credit`, `license`, and `source_page`. One image only when it teaches the
-  card. Do not copy copyrighted paper figures; link the paper in `further_reading` instead.
-- **Figure (`figure`, optional)**: use only for a step-by-step mechanism nobody has drawn: message
-  flows, splits, comparisons your back walks through. Prefer `image` when a good public diagram exists.
+- **Image (`image`, optional)**: when a **diagram or structure** already exists (cross-section, plot,
+  architecture sketch) on Wikipedia or similar with a clear licence. Search Wikimedia Commons first;
+  include `url`, `alt`, `credit`, `license`, and `source_page`. **Never** use logos, brand marks,
+  product shots, or portraits — they do not teach the card. The picture must show a **mechanism,
+  structure, or data**. Do not copy copyrighted paper figures; link the paper in `further_reading`.
+- **Figure (`figure`, optional)**: step-by-step mechanisms nothing else has drawn: message flows,
+  splits, comparisons your back walks through. **Prefer `figure`** for payment paths and flows.
+  Use `image` only when a real explanatory diagram exists (not a trademark).
   - `{{"type": "sequence", "caption", "actors": [2-5], "messages": [["from", "to", "label"], ...]}}` who talks to whom
   - `{{"type": "flow", "caption", "steps": ["...", ...]}}` a chain of steps
   - `{{"type": "split", "caption", "unit": "%", "parts": [["label", number], ...]}}` how a total divides
