@@ -542,16 +542,54 @@ kbd { display: inline-block; padding: 0 6px; font: 12px/1.6 ui-monospace, Consol
 :root[data-theme="dark"] body { background-image: none; background-color: var(--desk); }
 
 .site-rows .topics { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
-.install-page .install-steps { margin: 2rem 0; padding-left: 1.25rem; }
-.install-page .install-steps li { margin: 0.75rem 0; }
+
+.install-page .page {
+  max-width: 694px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+.install-page .masthead {
+  display: block;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 20px;
+  grid-template-columns: none;
+}
+.install-page h1 { margin-top: 0; }
+.install-page .install-prep,
+.install-page .install-warn,
+.install-page .install-steps,
+.install-page .install-block {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: none;
+}
+.install-page .install-prep { margin: 0 0 1.25rem; line-height: 1.5; }
+.install-page .install-prep a { color: var(--accent, #1f5f8b); text-decoration: underline; }
+.install-page .install-warn {
+  margin: 0 0 1.5rem;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  background: var(--card, #fffdf7);
+  line-height: 1.45;
+}
+:root[data-theme="dark"] .install-page .install-warn { background: var(--card, #1f1e1c); }
+.install-page .install-steps { margin: 1.5rem 0; padding: 0 0 0 1.35em; list-style-position: outside; }
+.install-page .install-steps li { margin: 0.75rem 0; padding-left: 0.25em; }
 .install-page .install-block { margin: 2.5rem 0; }
+.install-page .install-hint { margin: 0 0 0.75rem; line-height: 1.45; color: var(--soft, var(--ink-2)); }
+.install-page .install-placeholder { margin: 0; color: var(--muted); font-style: italic; }
 .install-page pre {
   background: var(--card);
   border: 1px solid var(--rule);
   padding: 12px 14px;
+  margin: 0;
   overflow-x: auto;
   font-size: 14px;
   line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .install-page .copy-btn, .install-page .btn {
   margin-top: 8px;

@@ -513,12 +513,15 @@ def render_install(install_dir: Path, github_repo: str, revision: str) -> Path:
     snippets = mcp_snippets(github_repo, revision)
     cursor_json = json.loads(snippets["cursor_json"])
     deeplink = cursor_deeplink(cursor_json)
+    from .install_snippets import repo_is_unpublished
+
     html = _env().get_template("install.html").render(
         static_prefix="../static",
         snippets=snippets,
         deeplink=deeplink,
         github_repo=github_repo,
         github_revision=revision,
+        repo_unpublished=repo_is_unpublished(github_repo),
     )
     dest = out / "index.html"
     dest.write_text(html, encoding="utf-8")

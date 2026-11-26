@@ -49,12 +49,27 @@ def test_site_links_resolve(mini_library, tmp_path):
 def test_install_page_snippets(mini_library, tmp_path):
     out = build_site(tmp_path / "dist", mini_library)
     html = (out / "install" / "index.html").read_text(encoding="utf-8")
-    snips = mcp_snippets("OWNER/podcast-flashcards", "main")
-    assert snips["claude"] in html
-    assert "podcast_flashcards" in html or "podcast-flashcards" in html
-    assert "[mcp_servers.podcast_flashcards]" in html
-    assert "git+https://github.com/OWNER/podcast-flashcards.git" in html
+    assert "Before you start" in html and "docs.astral.sh/uv/" in html
+    assert "macOS" in html and "Approve" in html
+    assert "Not published yet" in html
+    assert "git+https://github.com/OWNER/podcast-flashcards.git" not in html
     assert "make flashcards from" in html
+
+
+def test_install_page_published_snippets(tmp_path):
+    deck = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    lib = tmp_path / "lib"
+    deck_dir = lib / "decks" / deck["slug"]
+    deck_dir.mkdir(parents=True)
+    (deck_dir / "deck.json").write_text(json.dumps(deck), encoding="utf-8")
+    from podcast_flashcards.render import render_install
+    from podcast_flashcards.site_config import GITHUB_REVISION
+
+    render_install(tmp_path / "install", "acme/podcast-flashcards", GITHUB_REVISION)
+    html = (tmp_path / "install" / "index.html").read_text(encoding="utf-8")
+    snips = mcp_snippets("acme/podcast-flashcards", "main")
+    assert snips["claude"] in html
+    assert "[mcp_servers.podcast_flashcards]" in html
 
 
 def test_cursor_deeplink_decodes():

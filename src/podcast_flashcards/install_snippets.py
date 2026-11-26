@@ -4,6 +4,13 @@ from __future__ import annotations
 
 import base64
 import json
+import re
+
+_UNPUBLISHED = re.compile(r"^OWNER/", re.I)
+
+
+def repo_is_unpublished(repo: str) -> bool:
+    return bool(_UNPUBLISHED.match((repo or "").strip()))
 
 
 def cursor_deeplink(mcp_json: dict) -> str:

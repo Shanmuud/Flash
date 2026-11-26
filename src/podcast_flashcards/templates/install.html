@@ -16,6 +16,12 @@
     <p class="summary">Three steps: your AI agent fetches the video and writes the cards; the tool checks quotes and builds the pages.</p>
   </header>
 
+  <p class="install-prep"><strong>Before you start:</strong> install <a href="https://docs.astral.sh/uv/" rel="noopener">uv</a> (runs the MCP server). Works on macOS, Windows, and Linux.</p>
+
+  {% if repo_unpublished %}
+  <p class="install-warn" role="status"><strong>Not published yet.</strong> Remote install commands need a real GitHub repo; until then use a local checkout with <code>uvx --from /path/to/podcast-flashcards podcast-flashcards</code>.</p>
+  {% endif %}
+
   <ol class="install-steps">
     <li><strong>Add the MCP server</strong> to Claude Code, Cursor, or Codex (pick one below).</li>
     <li><strong>Say:</strong> <code id="prompt-line">make flashcards from &lt;youtube url&gt;</code>
@@ -25,24 +31,39 @@
 
   <section class="install-block">
     <h2>Claude Code</h2>
+    {% if repo_unpublished %}
+    <p class="install-placeholder">Git install will appear here after the package is published to GitHub.</p>
+    {% else %}
     <pre id="snip-claude">{{ snippets.claude }}</pre>
     <button type="button" class="copy-btn" data-copy-target="snip-claude">Copy</button>
+    {% endif %}
   </section>
 
   <section class="install-block">
     <h2>Cursor</h2>
+    <p class="install-hint">The first time you use it, Cursor asks you to approve the MCP server — choose <strong>Approve</strong>.</p>
+    {% if repo_unpublished %}
+    <p class="install-placeholder">Add-to-Cursor link will appear here after the package is published.</p>
+    {% else %}
     <p><a class="btn" href="{{ deeplink }}">Add to Cursor</a></p>
     <pre id="snip-cursor">{{ snippets.cursor_json }}</pre>
     <button type="button" class="copy-btn" data-copy-target="snip-cursor">Copy JSON</button>
+    {% endif %}
   </section>
 
   <section class="install-block">
     <h2>Codex</h2>
+    {% if repo_unpublished %}
+    <p class="install-placeholder">Codex config will appear here after the package is published.</p>
+    {% else %}
     <pre id="snip-codex">{{ snippets.codex }}</pre>
     <button type="button" class="copy-btn" data-copy-target="snip-codex">Copy</button>
+    {% endif %}
   </section>
 
+  {% if not repo_unpublished %}
   <p class="note caps">Package: github.com/{{ github_repo }} @ {{ github_revision }}</p>
+  {% endif %}
 </main>
 <script defer src="{{ static_prefix }}/theme.js"></script>
 <script defer src="{{ static_prefix }}/install.js"></script>
