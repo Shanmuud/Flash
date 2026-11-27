@@ -11,6 +11,7 @@ Workflow the host agent follows (also in the make_flashcards prompt):
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -206,6 +207,19 @@ def save_deck_impl(deck: dict[str, Any] | str, *, open_browser: bool | None = No
                 "hint": "Fix these and call save_deck again with the complete deck."}
 
     out_dir = deckmod.deck_dir(data["slug"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    deck_path = out_dir / "deck.json"
+    replaced = False
+    previous_title: str | None = None
+    if deck_path.is_file():
+        shutil.copy2(deck_path, out_dir / "deck.backup.json")
+        try:
+            previous_title = json.loads(deck_path.read_text(encoding="utf-8")).get("title")
+            if previous_title is not None:
+                previous_title = str(previous_title)
+        except (OSError, json.JSONDecodeError):
+            previous_title = None
+        replaced = True
     warnings = list(imgmod.materialize_images(data, out_dir))
     deck_json = deckmod.save_deck(data)
     paths: dict[str, str] = {"deck_json": str(deck_json)}
@@ -257,6 +271,10 @@ def save_deck_impl(deck: dict[str, Any] | str, *, open_browser: bool | None = No
         if want:
             opened = try_open_uri(result["open"])
     result["opened"] = opened
+    if replaced:
+        result["replaced"] = True
+        if previous_title:
+            result["previous_title"] = previous_title
     if warnings:
         result["warnings"] = warnings
     return result
@@ -272,6 +290,14 @@ def save_deck(deck: dict[str, Any] | str, open: bool | None = None) -> dict:
 def list_decks() -> list[dict]:
     """All saved decks, newest first: [{slug, title, cards, created, path}]."""
     return deckmod.list_decks()
+
+
+@mcp.tool()
+def refresh(slug: str | None = None) -> dict:
+    """Re-render index.html, how.html, and static for each deck from deck.json (no JSON edits)."""
+    from .refresh import refresh_decks
+
+    return refresh_decks(slug)
 
 
 def open_deck(slug: str | None = None) -> dict[str, Any]:
@@ -343,7 +369,7 @@ def main(argv: list[str] | None = None) -> None:
         from .site import build_site_cli
 
         raise SystemExit(build_site_cli(args[1:]))
-    cli_cmds = frozenset({"fetch", "guidelines", "save", "decks", "open"})
+    cli_cmds = frozenset({"fetch", "guidelines", "save", "decks", "open", "refresh"})
     if args and args[0] in cli_cmds:
         from . import cli
 
@@ -373,7 +399,7 @@ def _print_cli_help(file=None) -> None:
     print("  save <deck.json>")
     print("  decks")
     print("  open [slug]          open your library, or one deck, in the browser")
-    print("  open [slug]")
+    print("  refresh [slug]       re-render HTML from deck.json")
     print("  site <out_dir> [--library PATH] [--only SLUG]")
     print()
     print("With no args, starts the MCP server (same as `mcp`).")

@@ -15,6 +15,9 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* private mode */ } },
   };
   const K = (name) => `pf:${slug}:${name}`;
+  // Count of open dialogs; while any is open the tour hides (it never competes with a dialog).
+  let openDialogs = 0;
+  const dialogs = (d) => { openDialogs = Math.max(0, openDialogs + d); document.body.classList.toggle("dialog-open", openDialogs > 0); };
 
   // ------------------------------------------------------------- math
   function typeset(el) {
@@ -228,10 +231,11 @@
     $("ed-q").value = c.q || ""; $("ed-cue").value = c.cue || ""; $("ed-a").value = c.a || "";
     $("ed-revert").hidden = !edits[card.dataset.id];
     editor.hidden = false;
+    dialogs(1);
     $("ed-q").focus();
     lastField = $("ed-q");
   }
-  function closeEditor() { editor.hidden = true; if (editing) editing.querySelector(".row").focus({ preventScroll: true }); editing = null; }
+  function closeEditor() { editor.hidden = true; dialogs(-1); if (editing) editing.querySelector(".row").focus({ preventScroll: true }); editing = null; }
   $$(".edit").forEach((b) => b.addEventListener("click", () => openEditor(b.closest(".card"))));
   if (editor) {
     $("editor-form").addEventListener("submit", (ev) => {
@@ -319,9 +323,10 @@
     $("note-text").value = myNotes[card.dataset.id] || "";
     $("note-delete").hidden = !myNotes[card.dataset.id];
     noteEd.hidden = false;
+    dialogs(1);
     $("note-text").focus();
   }
-  function closeNote() { noteEd.hidden = true; if (noting) noting.querySelector(".row").focus({ preventScroll: true }); noting = null; }
+  function closeNote() { noteEd.hidden = true; dialogs(-1); if (noting) noting.querySelector(".row").focus({ preventScroll: true }); noting = null; }
   function saveNote(text) {
     const id = noting.dataset.id, t = (text || "").trim();
     if (t) myNotes[id] = t; else delete myNotes[id];
@@ -461,6 +466,14 @@
     return seen.concat(fresh_.slice(0, Math.max(0, NEW_PER_DAY - newToday())));
   };
   const unseen = () => cards.filter((c) => !store.get(c.id)).length;
+  function nextDueText() {
+    const now = Date.now(), dues = cards.map((c) => store.get(c.id)).filter((it) => it && it.due > now).map((it) => it.due).sort((a, b) => a - b);
+    if (!dues.length) return "";
+    const days = (t) => Math.max(1, Math.round((t - now) / DAY));
+    const first = days(dues[0]), sameDay = dues.filter((t) => days(t) === first).length;
+    const when = first === 1 ? "tomorrow" : `in ${first} days`;
+    return `Next up: ${sameDay} card${sameDay === 1 ? "" : "s"} ${when}.`;
+  }
 
   const link = $("review-link");
   const review = $("review");
@@ -489,7 +502,7 @@
       $("review-note").textContent = "";
       stamp.hidden = true; cue.textContent = "";
       const left = unseen();
-      q.innerHTML = '<p class="done">That\'s today\'s pile. The cards you got right come back in a day, then in longer gaps.' +
+      q.innerHTML = '<p class="done">That\'s today\'s pile. ' + nextDueText() +
         (left && !practise ? ` ${left} cards you haven't met yet will join, ${NEW_PER_DAY} a day.` : "") + "</p>";
       $("review-reveal").hidden = true;
       return;
@@ -497,7 +510,7 @@
     const c = effective(current.id);
     $("review-progress").innerHTML = `Card ${done + 1} of ${done + queue.length + 1} <span class="review-today">· ${practise ? "extra practice" : "today's pile"}</span>`;
     $("review-section").textContent = (current.format_label ? current.format_label + " · " : "") + (current.section || "");
-    $("review-reveal").firstChild.textContent = current.format === "fact" ? "Why? " : current.format === "lesson" ? "How do we know? " : "Reveal ";
+    $("review-reveal").firstChild.textContent = "Reveal ";
     stamp.hidden = !current.label; stamp.textContent = current.label || "";
     stamp.className = `stamp k-${current.kind}`;
     q.innerHTML = edits[current.id] ? miniMd(c.q) : current.q_html;
@@ -559,11 +572,14 @@
     done = 0; total = queue.length;
     current = queue.shift() || null;
     review.hidden = false;
+    dialogs(1);
     document.body.style.overflow = "hidden";
     show();
   }
   function close() {
+    if (review.hidden) return;
     review.hidden = true;
+    dialogs(-1);
     document.body.style.overflow = "";
     if (location.hash === "#review") history.replaceState(null, "", location.pathname + location.search);
     refreshLink();
@@ -650,8 +666,24 @@
     if (wantTour || (!local.get(TOUR_KEY) && location.hash !== "#review")) setTimeout(() => { setView("cards", false); showStep(0); }, 500);
   } else if ($("tour-again")) { $("tour-again").hidden = true; }
 
+  // ------------------------------------------------------ cheatsheet
+  const keysDlg = $("keys");
+  function toggleKeys() {
+    if (!keysDlg) return;
+    const show = keysDlg.hidden;
+    keysDlg.hidden = !show;
+    dialogs(show ? 1 : -1);
+    if (show) $("keys-close").focus();
+  }
+  if (keysDlg) {
+    $("keys-close").addEventListener("click", toggleKeys);
+    keysDlg.addEventListener("click", (ev) => { if (ev.target === keysDlg) toggleKeys(); });
+    const kb = $("keys-btn"); if (kb) kb.addEventListener("click", toggleKeys);
+  }
+
   // ------------------------------------------------------ keyboard
   document.addEventListener("keydown", (ev) => {
+    if (keysDlg && !keysDlg.hidden) { if (ev.key === "Escape" || ev.key === "?") toggleKeys(); return; }
     if (editor && !editor.hidden) { if (ev.key === "Escape") closeEditor(); return; }
     if (noteEd && !noteEd.hidden) { if (ev.key === "Escape") closeNote(); return; }
     if (tourOpen() && ev.key === "Escape") { endTour(); return; }
@@ -667,6 +699,7 @@
     if (typing) { if (ev.key === "Escape") ev.target.blur(); return; }
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.key === "/" && search) { ev.preventDefault(); search.focus(); search.select(); return; }
+    if (ev.key === "?") { toggleKeys(); return; }
     if ((ev.key === "r" || ev.key === "R") && link && cards.length) { open(); return; }
     if ((ev.key === "n" || ev.key === "N") && viewBtns.length) { setView(document.body.classList.contains("view-notes") ? "cards" : "notes", true); return; }
     if (ev.key === "j" || ev.key === "k") {

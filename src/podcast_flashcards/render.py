@@ -509,6 +509,10 @@ def _iter_library_decks(library_dir: Path) -> Iterable[dict]:
             "meta": " · ".join(x for x in (month_label(data.get("created") or ""),
                                            f"{n} CARD{'' if n == 1 else 'S'}") if x),
             "href": f"decks/{folder.name}/index.html",
+            # Review progress lives in the browser under pf:<slug>:<card id>; the library
+            # reads it to show what's due, so it needs every card id.
+            "card_ids": [str(c.get("id")) for sec in data.get("sections") or []
+                         for c in sec.get("cards") or [] if isinstance(c, dict) and c.get("id")],
         }
 
 
@@ -518,9 +522,12 @@ def render_index(library_dir) -> Path:
     lib.mkdir(parents=True, exist_ok=True)
     _copy_static(lib / "static")
     decks = sorted(_iter_library_decks(lib), key=lambda d: (d["created"], d["slug"]), reverse=True)
+    lib_data = [{"slug": d["slug"], "href": d["href"], "title": d["title"], "ids": d.get("card_ids", [])}
+                for d in decks]
     html = _env().get_template("library.html").render(
         decks=decks,
         n_decks=len(decks),
+        lib_data=lib_data,
         static_prefix="static",
     )
     dest = lib / "index.html"

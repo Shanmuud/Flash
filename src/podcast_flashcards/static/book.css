@@ -136,3 +136,12 @@ kbd { font: 12px var(--lining); color: inherit; opacity: .6; }
 .tour-target { position: relative; z-index: 25; outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; animation: tour-pulse 1.6s ease-in-out infinite; }
 @keyframes tour-pulse { 50% { outline-color: color-mix(in srgb, var(--accent) 35%, transparent); } }
 @media print { .tour, .views, .note-btn { display: none !important; } .sec-notes { display: block; } }
+
+/* ---- QA fixes: dialogs hide the tour, shortcuts sheet ---- */
+.dialog-open .tour { display: none !important; }
+.dialog-open .tour-target { animation: none; outline: none; }
+.keys-card { width: min(440px, 100%); }
+.keys-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 16px 0 0; align-items: baseline; }
+.keys-list dt { white-space: nowrap; }
+.keys-list dd { margin: 0; color: var(--soft); font-size: 17px; }
+.keys-list kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; text-align: center; opacity: 1; font-size: 13px; }

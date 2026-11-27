@@ -28,9 +28,21 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     transcript_text = None
     subtitle_path = None
     if args.transcript_file:
-        transcript_text = Path(args.transcript_file).read_text(encoding="utf-8")
+        tp = Path(args.transcript_file)
+        if not tp.is_file():
+            _print_json({"ok": False, "error": f"transcript file not found: {tp}"})
+            return 1
+        try:
+            transcript_text = tp.read_text(encoding="utf-8")
+        except OSError as e:
+            _print_json({"ok": False, "error": f"cannot read transcript file: {e}"})
+            return 1
     if args.subtitle:
-        subtitle_path = str(Path(args.subtitle))
+        sp = Path(args.subtitle)
+        if not sp.is_file():
+            _print_json({"ok": False, "error": f"subtitle file not found: {sp}"})
+            return 1
+        subtitle_path = str(sp)
     try:
         result = S.fetch_video(
             args.url,
@@ -70,6 +82,14 @@ def cmd_open(args: argparse.Namespace) -> int:
     return 0 if result.get("ok") else 1
 
 
+def cmd_refresh(args: argparse.Namespace) -> int:
+    from .refresh import refresh_decks
+
+    result = refresh_decks(args.slug)
+    _print_json(result)
+    return 0 if result.get("ok") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="podcast-flashcards", add_help=False)
     sub = p.add_subparsers(dest="command", required=True)
@@ -87,6 +107,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("decks", help="List saved decks (JSON)")
     opn = sub.add_parser("open", help="Open library index or a deck in the browser")
     opn.add_argument("slug", nargs="?", default=None, help="Deck slug (omit for library index)")
+    ref = sub.add_parser("refresh", help="Re-render HTML from deck.json (library or one slug)")
+    ref.add_argument("slug", nargs="?", default=None, help="Deck slug (omit for all decks)")
     return p
 
 
@@ -103,5 +125,7 @@ def main(argv: list[str]) -> int:
         return cmd_decks(args)
     if args.command == "open":
         return cmd_open(args)
+    if args.command == "refresh":
+        return cmd_refresh(args)
     parser.error(f"unknown command {args.command!r}")
     return 2

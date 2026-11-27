@@ -193,7 +193,7 @@ def test_prompt_mentions_the_workflow():
 def test_registered_tools_and_prompt():
     tools = {t.name: t for t in asyncio.run(S.mcp.list_tools())}
     assert set(tools) == {"fetch_video", "get_card_guidelines", "save_deck", "list_decks",
-                          "get_profile", "update_profile"}
+                          "get_profile", "update_profile", "refresh"}
     assert set(tools["fetch_video"].inputSchema["properties"]) == {
         "url", "max_chars_per_section", "transcript_text", "subtitle_path",
     }
@@ -226,7 +226,7 @@ def test_stdio_roundtrip(home):
     init, tools, prompts, saved, listed = asyncio.run(asyncio.wait_for(run(), 60))
     assert init.serverInfo.name == "podcast-flashcards"
     assert "fetch_video" in (init.instructions or "")
-    assert len(tools.tools) == 6 and [p.name for p in prompts.prompts] == ["make_flashcards"]
+    assert len(tools.tools) == 7 and [p.name for p in prompts.prompts] == ["make_flashcards"]
     assert not saved.isError
     body = json.loads(saved.content[0].text)
     assert body["ok"] is True and body["cards"] == 5

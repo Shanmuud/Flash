@@ -14,9 +14,13 @@
   </nav>
 </header>
 <main>
-  <section class="decks lib-head">
+  <section class="block decks lib-head">
     <h2>Your decks</h2>
-    <p class="sub">{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }} on this computer. Open one to read it, or jump straight into what's due today.</p>
+    <p class="sub">{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }} on this computer. Open one to read it, or start with what's due today.</p>
+    <div class="due-bar" id="due-bar" hidden>
+      <p id="due-text"></p>
+      <a class="btn primary" id="due-start" href="#">Start review</a>
+    </div>
     <p class="lib-new">New deck: tell your agent <code>make flashcards from &lt;youtube link&gt;</code></p>
     {% if not decks %}
     <div class="lib-empty">
@@ -32,7 +36,7 @@
           <span class="deck-title">{{ d.title }}</span>
           {% if d.subtitle %}<span class="deck-sub">{{ d.subtitle }}</span>{% endif %}
         </a>
-        <a class="lib-review" href="{{ d.href }}#review">Review</a>
+        <a class="lib-review" href="{{ d.href }}#review" data-slug="{{ d.slug }}">Review</a>
       </li>
       {% endfor %}
     </ul>
@@ -40,6 +44,8 @@
   </section>
 </main>
 <footer class="foot"><p>Decks live in this folder. Delete a deck's folder to remove it. Your stars, notes and review progress are kept in this browser.</p></footer>
+<script type="application/json" id="lib-data">{{ lib_data | tojson }}</script>
 <script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
+<script defer src="{{ static_prefix }}/library.js?v={{ asset_v }}"></script>
 </body>
 </html>

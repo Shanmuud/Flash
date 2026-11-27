@@ -78,7 +78,8 @@
     <p><button type="button" id="download-md">My cards and notes (Markdown)</button>
       {% if show_transcript_download %}<a href="transcript.md" download>Transcript</a>{% endif %}
       <a href="how.html">How these were chosen</a>
-      <button type="button" id="tour-again">Show me around</button></p>
+      <button type="button" id="tour-again">Show me around</button>
+      <button type="button" id="keys-btn">Keyboard shortcuts <kbd>?</kbd></button></p>
   </footer>
 </main>
 
@@ -107,6 +108,24 @@
       <button type="submit" class="btn">Save</button>
     </p>
   </form>
+</div>
+
+<div class="editor" id="keys" hidden role="dialog" aria-modal="true" aria-labelledby="keys-title">
+  <div class="editor-card keys-card">
+    <p class="label" id="keys-title" style="margin:0">Keyboard shortcuts</p>
+    <dl class="keys-list">
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next / previous card</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Open or close the card</dd>
+      <dt><kbd>n</kbd></dt><dd>Switch between Cards and Notes</dd>
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <dt><kbd>r</kbd></dt><dd>Start review</dd>
+      <dt><kbd>Space</kbd></dt><dd>Reveal (in review)</dd>
+      <dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>Remind me again / Got it</dd>
+      <dt><kbd>u</kbd></dt><dd>Undo (in review)</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+    </dl>
+    <p class="editor-actions"><button type="button" class="btn" id="keys-close">Close</button></p>
+  </div>
 </div>
 
 <div class="tour" id="tour" hidden role="dialog" aria-modal="false" aria-labelledby="tour-title">
