@@ -30,3 +30,14 @@ include = ["src/podcast_flashcards"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.uv]
+# Rebuild local installs (uvx --from <checkout>) whenever the source changes, not only
+# when pyproject.toml does. Without this, uv served stale builds to MCP clients.
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "src/**/*.py" },
+  { file = "src/**/*.html" },
+  { file = "src/**/*.css" },
+  { file = "src/**/*.js" },
+]

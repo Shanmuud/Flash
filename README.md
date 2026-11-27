@@ -58,8 +58,8 @@ uv venv && uv pip install -e ".[dev]"
 .venv/Scripts/python -m pytest      # Windows   (.venv/bin/python on macOS/Linux)
 ```
 For dev, use the `*.local.json` / `config.local.toml` variants in `integrations/`; they run
-`uvx --refresh --from <path-to-checkout> podcast-flashcards` so edits to the checkout are picked up
-(stale `uvx` caches were a common footgun). To try the plugins from a checkout, point the marketplace at it:
+`uvx --from <path-to-checkout> podcast-flashcards` so edits to the checkout are picked up: `[tool.uv] cache-keys` in `pyproject.toml`
+makes uv rebuild whenever the source changes (plain `--refresh` did not). To try the plugins from a checkout, point the marketplace at it:
 `claude plugin marketplace add /path/to/podcast-flashcards` or `codex plugin marketplace add /path/to/podcast-flashcards`.
 
 ### YouTube cookies (especially Windows)

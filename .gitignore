@@ -7,3 +7,8 @@ dist/
 .e2e-run*
 site/dist/
 site/dist-staging/
+
+# third-party screenshots kept locally only
+reference/*.png
+upi-run.*
+uv.lock

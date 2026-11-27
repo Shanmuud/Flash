@@ -404,8 +404,11 @@ def quality_warnings(deck: dict) -> list[str]:
     def words(c: dict) -> str:
         return f"{c.get('q') or ''} {c.get('a') or ''}"
 
+    # Fact and lesson cards are statements by design; only question cards must ask something.
     flag("front is a statement, not a why/how prompt",
-         [cid(c) for c in cards if "?" not in (c.get("q") or "") and not _PROMPT.match(c.get("q") or "")])
+         [cid(c) for c in cards
+          if str(c.get("format") or "question") == "question"
+          and "?" not in (c.get("q") or "") and not _PROMPT.match(c.get("q") or "")])
     flag("front is long (over 160 characters)", [cid(c) for c in cards if len(c.get("q") or "") > 160])
     flag("front asks more than one question",
          [cid(c) for c in cards if _multi_question(c.get("q") or "")])

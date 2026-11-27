@@ -1,6 +1,6 @@
 # Deck page redesign: match flashcards.dwarkesh.com
 
-Reference screenshots are in this folder: `dwarkesh-top.png`, `dwarkesh-answers.png` (answers revealed) and `dwarkesh-mobile.png`.
+The design was studied from the public site https://flashcards.dwarkesh.com/ (screenshots kept locally, not in this repo).
 The user's verdict on our current page: **"so bad"**. They want it like Dwarkesh's: **simple and usable**. It should read like a page from a book, not an app.
 
 ## What makes the reference work (copy this)

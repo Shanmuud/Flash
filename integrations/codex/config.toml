@@ -1,6 +1,6 @@
 # Copy into ~/.codex/config.toml or the trusted project's .codex/config.toml.
 # Replace OWNER and REVISION with the published repository before distributing.
-# For local dev, use integrations/codex/config.local.toml (--refresh --from your checkout).
+# For local dev, use integrations/codex/config.local.toml (uvx --from your checkout).
 # and remove the env table to use the default home.
 
 [mcp_servers.flash]

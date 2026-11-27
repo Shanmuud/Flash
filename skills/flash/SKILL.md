@@ -21,7 +21,7 @@ uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcard
 uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards decks
 ```
 
-On a local checkout, swap `--from` for your tree path (use `uvx --refresh --from /path/to/podcast-flashcards` while developing).
+On a local checkout, swap `--from` for your tree path (use `uvx --from /path/to/podcast-flashcards` while developing).
 
 ## Steps
 

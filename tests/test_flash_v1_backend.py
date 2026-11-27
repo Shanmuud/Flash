@@ -210,3 +210,16 @@ def test_cli_open_json(home, capsys):
     assert cli_main(["open"]) in (0, 1)
     out = json.loads(capsys.readouterr().out)
     assert "ok" in out
+
+def test_fact_and_lesson_fronts_are_not_flagged_as_statements():
+    """Regression: the old 'statement front' check made agents drop every fact/lesson card."""
+    from podcast_flashcards import deck as dk
+
+    d = {"schema": 1, "slug": "x", "title": "X", "video": {"url": "https://youtu.be/dQw4w9WgXcQ", "id": "dQw4w9WgXcQ", "duration_s": 1800},
+         "sections": [{"title": "Idea", "cards": [
+             {"id": "f1", "format": "fact", "q": "An EUV machine fires 50,000 tin droplets a second.", "a": "Each droplet is hit twice by a laser to make 13.5 nm light.", "kind": "number"},
+             {"id": "l1", "format": "lesson", "q": "Shrinking stopped being enough, so transistors went 3D.", "a": "Flat transistors leaked when shrunk; wrapping the gate around the channel fixed it.", "kind": "aha"},
+             {"id": "q1", "format": "question", "q": "The gate wraps the channel.", "a": "Because it leaks less.", "kind": "aha"},
+         ]}]}
+    stmt = [w for w in dk.quality_warnings(d) if w.startswith("front is a statement")]
+    assert stmt and "q1" in stmt[0] and "f1" not in stmt[0] and "l1" not in stmt[0]
