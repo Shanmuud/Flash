@@ -17,17 +17,20 @@
     const btn = document.getElementById("theme-toggle");
     if (btn) {
       const dark = mode === "dark";
-      btn.textContent = dark ? "Light" : "Dark";
+      // Pages can name the editions, e.g. data-light="Daylight edition" data-dark="Night edition".
+      btn.textContent = dark ? (btn.dataset.light || "Light") : (btn.dataset.dark || "Dark");
       btn.setAttribute("aria-pressed", dark ? "true" : "false");
       btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
     }
   }
   function resolve() {
-    return stored() || (mq.matches ? "dark" : "light");
+    // <html data-default-theme="dark"> makes a page open in night mode unless the reader chose otherwise.
+    const fixed = root.dataset.defaultTheme;
+    return stored() || (fixed === "dark" || fixed === "light" ? fixed : (mq.matches ? "dark" : "light"));
   }
   apply(resolve());
   mq.addEventListener("change", () => {
-    if (!stored()) apply(mq.matches ? "dark" : "light");
+    if (!stored() && !root.dataset.defaultTheme) apply(mq.matches ? "dark" : "light");
   });
   const btn = document.getElementById("theme-toggle");
   if (btn) {

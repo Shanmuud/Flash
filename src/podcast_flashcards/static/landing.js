@@ -141,3 +141,12 @@
     });
   });
 })();
+
+// Today's date in the folio, the way a newspaper prints it.
+(function () {
+  const el = document.getElementById("folio-date");
+  if (!el) return;
+  try {
+    el.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  } catch (_) { /* keep the fallback text */ }
+})();
