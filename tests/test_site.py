@@ -41,9 +41,9 @@ def test_site_links_resolve(mini_library, tmp_path):
     index = (out / "index.html").read_text(encoding="utf-8")
     hrefs = re.findall(r'href="([^"#]+)"', index)
     for href in hrefs:
-        if href.startswith(("http", "cursor:")):
+        if href.startswith(("http", "cursor:", "data:")):
             continue
-        assert (out / href).is_file(), href
+        assert (out / href.split("?", 1)[0]).is_file(), href
 
 
 def test_install_page_snippets(mini_library, tmp_path):
@@ -106,3 +106,40 @@ def test_landing_unpublished_never_shows_owner_placeholder(tmp_path):
     render_site_index(tmp_path, [], [], "OWNER/podcast-flashcards", "main")
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "OWNER" not in html and "Coming soon" in html
+
+
+def test_landing_uses_real_cards_notes_and_demo_numbers(tmp_path):
+    """The landing page is built from library decks: one card per style, a notes example, real counts."""
+    import json as _json
+
+    lib = tmp_path / "lib"
+    d = lib / "decks" / "talk"
+    d.mkdir(parents=True)
+    deck = {
+        "schema": 1, "slug": "talk", "title": "Chips: how they are made", "created": "2026-11-27",
+        "video": {"url": "https://www.youtube.com/watch?v=dX9CGRZwD-w", "id": "dX9CGRZwD-w", "channel": "Branch", "duration_s": 1680},
+        "fit": {"verdict": "good", "category": "Education", "reasons": []},
+        "sections": [{"title": "Fab scale", "notes": ["A fab runs **thousands** of steps.", "Tools cost millions."], "cards": [
+            {"id": "q1", "format": "question", "q": "Why does a wafer need so many steps?", "a": "Each layer repeats the same loop.", "kind": "model"},
+            {"id": "f1", "format": "fact", "q": "A top litho tool costs about $170 million.", "a": "That is why fabs run them nonstop.", "kind": "number"},
+            {"id": "l1", "format": "lesson", "q": "Every layer is the same loop: coat, pattern, etch, fill.", "a": "So yield problems compound.", "kind": "aha"},
+        ]}],
+    }
+    (d / "deck.json").write_text(_json.dumps(deck), encoding="utf-8")
+    out = build_site(tmp_path / "dist", lib)
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert "youtu.be/dX9CGRZwD-w" in html                      # demo uses the real link
+    for text in ("Did you know?", "Lesson", "A top litho tool costs about $170 million.", "Fab scale"):
+        assert text in html, text
+    assert "<b>thousands</b>" in html                           # notes are rendered markdown
+    assert "builtin_function" not in html
+
+
+def test_assets_are_versioned_so_updates_are_never_stale(mini_library, tmp_path):
+    from podcast_flashcards.render import asset_version
+
+    out = build_site(tmp_path / "dist", mini_library)
+    html = (out / "index.html").read_text(encoding="utf-8")
+    v = asset_version()
+    assert f"landing.css?v={v}" in html and f"landing.js?v={v}" in html
+    assert re.fullmatch(r"[0-9a-f]{10}", v)

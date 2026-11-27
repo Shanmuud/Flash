@@ -24,7 +24,7 @@ def test_render_deck_writes_index_and_static(tmp_path):
     assert '<div class="a-body">' in html and 'class="video"' not in html
     assert (tmp_path / "static" / "style.css").is_file()
     assert (tmp_path / "static" / "app.js").is_file()
-    assert 'href="static/book.css"' in html and (tmp_path / "static" / "book.css").is_file()
+    assert 'href="static/book.css?v=' in html and (tmp_path / "static" / "book.css").is_file()
     assert "http://127.0.0.1" not in html
     assert 'src="/static' not in html
 

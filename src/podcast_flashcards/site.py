@@ -124,6 +124,7 @@ def build_site(
 
     decks_meta = []
     sample_pool: list = []
+    raw_decks: list = []
     for deck_src, data in _iter_decks(lib, only_slugs):
         slug = str(data.get("slug") or deck_src.name)
         dest = out / slug
@@ -154,10 +155,14 @@ def build_site(
             "channel": (data.get("video") or {}).get("channel") or "",
         })
         sample_pool.append(_sample_card(data, slug, title))
+        raw_decks.append((slug, data))
 
     decks_meta.sort(key=lambda d: (d["created"], d["slug"]), reverse=True)
     samples = [c for c in sample_pool if c and c.get("img")] + [c for c in sample_pool if c and not c.get("img")]
-    render_site_index(out, decks_meta, samples[:3], GITHUB_REPO, GITHUB_REVISION)
+    from .landing_data import build_landing_data
+
+    render_site_index(out, decks_meta, samples[:3], GITHUB_REPO, GITHUB_REVISION,
+                      landing=build_landing_data(raw_decks))
     render_install(out / "install", GITHUB_REPO, GITHUB_REVISION)
     return out
 

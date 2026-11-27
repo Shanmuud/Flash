@@ -76,7 +76,7 @@ def test_how_page_decision_tree(sample, tmp_path):
         assert f'id="n-k-{kind}"' in html
     assert '<option value="mcts-1">' in html
     assert "aiming for 2–5 cards a section" in html
-    assert 'src="static/how.js"' in html
+    assert 'src="static/how.js?v=' in html
 
 
 def test_attribution_and_kind_counts(sample):

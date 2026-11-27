@@ -54,13 +54,28 @@ _ATTRIBUTION = re.compile(
     re.I)
 
 
+def asset_version() -> str:
+    """Short hash of the shipped CSS/JS, appended as ?v= so browsers and CDNs never serve stale assets."""
+    import hashlib
+
+    h = hashlib.sha1()
+    static = Path(__file__).parent / "static"
+    for f in sorted(static.glob("*")):
+        if f.is_file() and f.suffix in (".css", ".js"):
+            h.update(f.name.encode())
+            h.update(f.read_bytes())
+    return h.hexdigest()[:10]
+
+
 def _env() -> Environment:
-    return Environment(
+    env = Environment(
         loader=FileSystemLoader(str(TEMPLATES)),
         autoescape=select_autoescape(["html", "xml"]),
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    env.globals["asset_v"] = asset_version()
+    return env
 
 
 # ------------------------------------------------------------------ helpers
@@ -514,7 +529,7 @@ def render_index(library_dir) -> Path:
 
 
 def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[dict]] = None,
-                      github_repo: str = "", revision: str = "main") -> Path:
+                      github_repo: str = "", revision: str = "main", landing: Optional[dict] = None) -> Path:
     """Landing page for the public static site: pitch, live sample cards, install, deck grid."""
     from .install_snippets import cursor_deeplink, mcp_snippets, repo_is_unpublished
 
@@ -538,6 +553,7 @@ def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[d
         snippets=snippets,
         deeplink=deeplink,
         repo_unpublished=unpublished,
+        landing=landing or {"demo": None, "showcase": [], "notes": None, "stack": []},
         static_prefix="static",
     )
     dest = out / "index.html"

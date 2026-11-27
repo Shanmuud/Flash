@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Your decks · flash</title>
-  <link rel="stylesheet" href="{{ static_prefix }}/landing.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/landing.css?v={{ asset_v }}">
 </head>
 <body class="landing library">
 <header class="nav">
@@ -40,6 +40,6 @@
   </section>
 </main>
 <footer class="foot"><p>Decks live in this folder. Delete a deck's folder to remove it. Your stars, notes and review progress are kept in this browser.</p></footer>
-<script defer src="{{ static_prefix }}/theme.js"></script>
+<script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
 </body>
 </html>

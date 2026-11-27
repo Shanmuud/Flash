@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set up flash</title>
-  <link rel="stylesheet" href="{{ static_prefix }}/book.css">
-  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/book.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="{{ static_prefix }}/style.css?v={{ asset_v }}">
 </head>
 <body class="install-page">
 <main class="page">
@@ -65,7 +65,7 @@
   <p class="note caps">Package: github.com/{{ github_repo }} @ {{ github_revision }}</p>
   {% endif %}
 </main>
-<script defer src="{{ static_prefix }}/theme.js"></script>
-<script defer src="{{ static_prefix }}/install.js"></script>
+<script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
+<script defer src="{{ static_prefix }}/install.js?v={{ asset_v }}"></script>
 </body>
 </html>

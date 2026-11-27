@@ -1,42 +1,116 @@
 (function () {
   "use strict";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Demo cards: click flips, "Next card" cycles.
-  const cards = Array.from(document.querySelectorAll(".flip"));
-  function setOpen(card, open) {
-    const a = card.querySelector(".card-a");
-    const b = card.querySelector(".reveal");
-    a.hidden = !open;
-    b.setAttribute("aria-expanded", open ? "true" : "false");
-    b.innerHTML = open ? 'Show less <span aria-hidden="true">↑</span>' : 'Tell me more <span aria-hidden="true">↓</span>';
+  // ------------------------------------------------ nav border on scroll
+  const nav = $("#nav");
+  if (nav) {
+    const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
   }
-  cards.forEach((card) => {
-    card.addEventListener("click", (e) => {
-      if (e.target.closest("a")) return;
-      setOpen(card, card.querySelector(".card-a").hidden);
+
+  // ------------------------------------------------------- hero demo
+  // Plays once when it scrolls into view: type the request, tick the steps,
+  // then switch to the deck. Clicking a tab stops the animation and shows that step.
+  const demo = $("#demo");
+  if (demo) {
+    const acts = $$(".act", demo);
+    const tabs = $$(".win-tab", demo);
+    const typed = $(".typed", demo);
+    const ticks = $$(".ticks li", demo);
+    const full = typed ? typed.dataset.text || typed.textContent : "";
+    let timers = [];
+    let played = false;
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const stop = () => { timers.forEach(clearTimeout); timers = []; };
+
+    function showAct(i) {
+      acts.forEach((a) => {
+        const on = +a.dataset.act === i;
+        a.hidden = !on;
+        a.classList.toggle("on", on);
+      });
+      tabs.forEach((t) => {
+        const on = +t.dataset.act === i;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+      });
+    }
+    function finishChat() {
+      demo.classList.remove("demo-pending");
+      if (typed) { typed.textContent = full; typed.classList.remove("typing"); }
+      ticks.forEach((li) => { li.classList.remove("working"); li.classList.add("shown"); });
+    }
+    function play() {
+      stop();
+      played = true;
+      showAct(0);
+      if (reduce) { finishChat(); return; }
+      demo.classList.add("demo-pending");
+      ticks.forEach((li) => li.classList.remove("shown", "working"));
+      if (typed) { typed.textContent = ""; typed.classList.add("typing"); }
+      let t = 250;
+      for (let i = 1; i <= full.length; i++) later(() => { typed.textContent = full.slice(0, i); }, (t += 28));
+      later(() => typed && typed.classList.remove("typing"), (t += 250));
+      ticks.forEach((li) => {
+        later(() => li.classList.add("working"), (t += 220));
+        later(() => { li.classList.remove("working"); li.classList.add("shown"); }, (t += 520));
+      });
+      later(() => { demo.classList.remove("demo-pending"); showAct(1); }, (t += 1500));
+    }
+    tabs.forEach((tab, k) => {
+      tab.addEventListener("click", () => { stop(); finishChat(); showAct(+tab.dataset.act); });
+      tab.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        const next = tabs[(k + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+        next.click(); next.focus();
+      });
+    });
+    const replay = $("#replay");
+    if (replay) replay.addEventListener("click", play);
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting) && !played) { play(); io.disconnect(); }
+      }, { threshold: 0.35 });
+      io.observe(demo);
+    } else {
+      play();
+    }
+
+    // Mini deck rows inside the demo.
+    $$(".mini-row", demo).forEach((row) => row.addEventListener("click", () => {
+      const li = row.closest(".mini");
+      const open = !li.classList.contains("open");
+      li.classList.toggle("open", open);
+      row.setAttribute("aria-expanded", open ? "true" : "false");
+    }));
+  }
+
+  // ------------------------------------------------- three kinds of cards
+  $$(".tcard").forEach((card) => {
+    const front = $(".tcard-front", card), back = $(".tcard-back", card), more = $(".tcard-more", card);
+    front.addEventListener("click", () => {
+      const open = back.hidden;
+      back.hidden = !open;
+      card.classList.toggle("open", open);
+      front.setAttribute("aria-expanded", open ? "true" : "false");
+      more.innerHTML = open ? 'Show less <span aria-hidden="true">↑</span>' : 'Tell me more <span aria-hidden="true">↓</span>';
     });
   });
-  let i = 0;
-  const next = document.getElementById("stack-next");
-  const pos = document.getElementById("stack-pos");
-  if (next) {
-    next.addEventListener("click", () => {
-      setOpen(cards[i], false);
-      cards[i].hidden = true;
-      i = (i + 1) % cards.length;
-      cards[i].hidden = false;
-      if (pos) pos.textContent = (i + 1) + " / " + cards.length;
-    });
-  }
 
-  // Install tabs.
-  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  // ------------------------------------------------------- install tabs
+  const tabs = $$('.tabs [role="tab"]');
   function select(tab) {
     tabs.forEach((t) => {
       const on = t === tab;
       t.setAttribute("aria-selected", on ? "true" : "false");
       t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      const panel = document.getElementById(t.getAttribute("aria-controls"));
+      if (panel) panel.hidden = !on;
     });
   }
   tabs.forEach((t, k) => {
@@ -47,18 +121,23 @@
       select(n); n.focus();
     });
   });
+  // Open the tab for the visitor's likely agent from the URL: #install-codex, #install-cursor, #install-any.
+  const m = location.hash.match(/^#install-(claude|codex|cursor|any)$/);
+  if (m) { const t = document.getElementById("t-" + m[1]); if (t) { select(t); document.getElementById("install").scrollIntoView(); } }
 
-  // Copy buttons.
-  document.querySelectorAll(".copy").forEach((btn) => {
+  // --------------------------------------------------------- copy buttons
+  $$(".copy").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const el = document.getElementById(btn.dataset.copyTarget);
-      try {
-        await navigator.clipboard.writeText(el.textContent);
-        btn.textContent = "Copied";
-      } catch (_) {
-        btn.textContent = "Select + copy";
+      if (!el) return;
+      let ok = false;
+      try { await navigator.clipboard.writeText(el.textContent); ok = true; } catch (_) {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
       }
-      setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+      btn.textContent = ok ? "Copied" : "Press Ctrl+C";
+      btn.classList.toggle("done", ok);
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1600);
     });
   });
 })();

@@ -202,8 +202,8 @@
 <script type="application/json" id="deck-slug">{{ deck.slug | tojson }}</script>
 <script defer src="{{ katex_js }}"></script>
 <script defer src="{{ katex_auto_js }}"></script>
-<script defer src="{{ static_prefix }}/app.js"></script>
-<script defer src="{{ static_prefix }}/theme.js"></script>
-<script defer src="{{ static_prefix }}/how.js"></script>
+<script defer src="{{ static_prefix }}/app.js?v={{ asset_v }}"></script>
+<script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
+<script defer src="{{ static_prefix }}/how.js?v={{ asset_v }}"></script>
 </body>
 </html>

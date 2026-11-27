@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ deck.title }}</title>
   <link rel="stylesheet" href="{{ katex_css }}">
-  <link rel="stylesheet" href="{{ static_prefix }}/book.css">
+  <link rel="stylesheet" href="{{ static_prefix }}/book.css?v={{ asset_v }}">
 </head>
 <body class="book">
 <main class="page">
@@ -149,7 +149,7 @@
 {% if include_transcript_embed %}<script type="application/json" id="transcript-data">{{ transcript | tojson }}</script>{% endif %}
 <script defer src="{{ katex_js }}"></script>
 <script defer src="{{ katex_auto_js }}"></script>
-<script defer src="{{ static_prefix }}/theme.js"></script>
-<script defer src="{{ static_prefix }}/app.js"></script>
+<script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
+<script defer src="{{ static_prefix }}/app.js?v={{ asset_v }}"></script>
 </body>
 </html>
