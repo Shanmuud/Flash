@@ -3,7 +3,7 @@
 # For local dev, use integrations/codex/config.local.toml (--refresh --from your checkout).
 # and remove the env table to use the default home.
 
-[mcp_servers.podcast_flashcards]
+[mcp_servers.flash]
 command = "uvx"
 args = ["--from", "git+https://github.com/OWNER/podcast-flashcards.git@REVISION", "podcast-flashcards"]
 startup_timeout_sec = 60

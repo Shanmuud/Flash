@@ -1,7 +1,7 @@
 # Local dev: copy into ~/.codex/config.toml or the trusted project's .codex/config.toml.
 # --refresh rebuilds the package when the checkout changes (avoids a stale uvx cache).
 
-[mcp_servers.podcast_flashcards]
+[mcp_servers.flash]
 command = "uvx"
 args = ["--refresh", "--from", "C:/Users/Rishi Kanth/podcast-flashcards", "podcast-flashcards"]
 startup_timeout_sec = 60

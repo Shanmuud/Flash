@@ -1,0 +1,26 @@
+{
+  "name": "flash",
+  "owner": {
+    "name": "flash"
+  },
+  "description": "Turn talks into flashcards",
+  "version": "0.1.0",
+  "plugins": [
+    {
+      "name": "flash",
+      "source": "./",
+      "description": "YouTube → flashcard decks with review mode, Anki, and Markdown.",
+      "version": "0.1.0",
+      "author": {
+        "name": "flash"
+      },
+      "repository": "https://github.com/OWNER/podcast-flashcards",
+      "category": "productivity",
+      "tags": [
+        "flashcards",
+        "learning",
+        "youtube"
+      ]
+    }
+  ]
+}

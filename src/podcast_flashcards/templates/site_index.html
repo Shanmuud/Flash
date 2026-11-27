@@ -94,27 +94,37 @@
 
   <section class="install" id="install">
     <h2>Add it to your agent</h2>
-    <p class="sub">flash is an MCP server. It runs with <code>uvx</code>, which is like <code>npx</code> for Python, so there's nothing to install beyond <a href="https://docs.astral.sh/uv/" rel="noopener">uv</a>.</p>
+    <p class="sub">One repo, four ways in: a plugin for Claude Code or Codex, a server for Cursor, or a skill for any agent. Everything runs through <code>uvx</code> (like <code>npx</code>, for Python), so the only thing to install is <a href="https://docs.astral.sh/uv/" rel="noopener">uv</a>.</p>
     {% if repo_unpublished %}
     <p class="warn"><b>Coming soon.</b> The public GitHub repo isn't live yet. Until it is, these commands use a local checkout.</p>
     {% endif %}
     <div class="tabs" role="tablist" aria-label="Agent">
       <button type="button" role="tab" aria-selected="true" aria-controls="tab-claude" id="t-claude">Claude Code</button>
-      <button type="button" role="tab" aria-selected="false" aria-controls="tab-cursor" id="t-cursor">Cursor</button>
       <button type="button" role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex">Codex</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-cursor" id="t-cursor">Cursor</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-any" id="t-any">Any agent</button>
     </div>
     <div class="panel" role="tabpanel" id="tab-claude" aria-labelledby="t-claude">
-      <p>Run this in your terminal:</p>
-      <div class="snip"><pre id="s-claude">{{ snippets.claude }}</pre><button type="button" class="copy" data-copy-target="s-claude">Copy</button></div>
+      <p>Install the plugin. It adds the skill, the <code>/flashcards</code> command and the server in one go:</p>
+      <div class="snip"><pre id="s-claude-plugin">{{ snippets.claude_plugin }}</pre><button type="button" class="copy" data-copy-target="s-claude-plugin">Copy</button></div>
+      <p class="alt">Prefer just the server? <code>{{ snippets.claude }}</code></p>
+    </div>
+    <div class="panel" role="tabpanel" id="tab-codex" aria-labelledby="t-codex" hidden>
+      <p>Install the plugin. It adds the skill and the server, and shows up under Plugins:</p>
+      <div class="snip"><pre id="s-codex-plugin">{{ snippets.codex_plugin }}</pre><button type="button" class="copy" data-copy-target="s-codex-plugin">Copy</button></div>
+      <p class="alt">Prefer just the server? Add this to <code>~/.codex/config.toml</code>:</p>
+      <div class="snip"><pre id="s-codex">{{ snippets.codex }}</pre><button type="button" class="copy" data-copy-target="s-codex">Copy</button></div>
     </div>
     <div class="panel" role="tabpanel" id="tab-cursor" aria-labelledby="t-cursor" hidden>
       {% if not repo_unpublished %}<p><a class="btn primary" href="{{ deeplink }}">Add to Cursor</a> or paste this into <code>~/.cursor/mcp.json</code>:</p>
-      {% else %}<p>Paste this into <code>~/.cursor/mcp.json</code>. Cursor asks you to approve the server the first time, so choose <b>Approve</b>.</p>{% endif %}
+      {% else %}<p>Paste this into <code>~/.cursor/mcp.json</code>.</p>{% endif %}
       <div class="snip"><pre id="s-cursor">{{ snippets.cursor_json }}</pre><button type="button" class="copy" data-copy-target="s-cursor">Copy</button></div>
+      <p class="alt">The first time, Cursor asks you to approve the server, so choose <b>Approve</b>.</p>
     </div>
-    <div class="panel" role="tabpanel" id="tab-codex" aria-labelledby="t-codex" hidden>
-      <p>Add this to <code>~/.codex/config.toml</code>:</p>
-      <div class="snip"><pre id="s-codex">{{ snippets.codex }}</pre><button type="button" class="copy" data-copy-target="s-codex">Copy</button></div>
+    <div class="panel" role="tabpanel" id="tab-any" aria-labelledby="t-any" hidden>
+      <p>Works in any agent that can run shell commands, with or without MCP:</p>
+      <div class="snip"><pre id="s-npx">{{ snippets.npx_skills }}</pre><button type="button" class="copy" data-copy-target="s-npx">Copy</button></div>
+      <p class="alt">This installs the flash skill. It uses the MCP tools when your agent has them, and otherwise runs <code>podcast-flashcards fetch</code>, <code>guidelines</code> and <code>save</code> through <code>uvx</code>.</p>
     </div>
     <p class="then">Then say <code>make flashcards from &lt;youtube link&gt;</code>. <a href="install/index.html">Full setup guide →</a></p>
   </section>

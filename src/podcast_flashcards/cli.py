@@ -1,0 +1,89 @@
+"""CLI subcommands (same behaviour as MCP tools; JSON on stdout)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import server as S
+from . import transcript as tmod
+
+
+def _print_json(data: object) -> None:
+    json.dump(data, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+
+
+def cmd_fetch(args: argparse.Namespace) -> int:
+    transcript_text = None
+    subtitle_path = None
+    if args.transcript_file:
+        transcript_text = Path(args.transcript_file).read_text(encoding="utf-8")
+    if args.subtitle:
+        subtitle_path = str(Path(args.subtitle))
+    try:
+        result = S.fetch_video(
+            args.url,
+            transcript_text=transcript_text,
+            subtitle_path=subtitle_path,
+        )
+    except tmod.TranscriptError as e:
+        _print_json({"ok": False, "error": str(e)})
+        return 1
+    _print_json({"ok": True, **result})
+    return 0
+
+
+def cmd_guidelines(_args: argparse.Namespace) -> int:
+    _print_json({"ok": True, "guidelines": S.get_card_guidelines()})
+    return 0
+
+
+def cmd_save(args: argparse.Namespace) -> int:
+    path = Path(args.deck)
+    if not path.is_file():
+        _print_json({"ok": False, "errors": [f"deck file not found: {path}"]})
+        return 1
+    result = S.save_deck(str(path))
+    _print_json(result)
+    return 0 if result.get("ok") else 1
+
+
+def cmd_decks(_args: argparse.Namespace) -> int:
+    _print_json({"ok": True, "decks": S.list_decks()})
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="podcast-flashcards", add_help=False)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    fetch = sub.add_parser("fetch", help="Fetch YouTube metadata and transcript (JSON)")
+    fetch.add_argument("url")
+    fetch.add_argument("--transcript-file", metavar="F", help="Pasted transcript text file")
+    fetch.add_argument("--subtitle", metavar="F", help=".vtt or .srt captions file")
+
+    sub.add_parser("guidelines", help="Card-writing rules and profile (JSON)")
+
+    save = sub.add_parser("save", help="Validate and save a deck.json (JSON)")
+    save.add_argument("deck", help="Path to deck.json")
+
+    sub.add_parser("decks", help="List saved decks (JSON)")
+    return p
+
+
+def main(argv: list[str]) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "fetch":
+        return cmd_fetch(args)
+    if args.command == "guidelines":
+        return cmd_guidelines(args)
+    if args.command == "save":
+        return cmd_save(args)
+    if args.command == "decks":
+        return cmd_decks(args)
+    parser.error(f"unknown command {args.command!r}")
+    return 2

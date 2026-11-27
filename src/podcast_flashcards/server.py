@@ -280,7 +280,7 @@ Use the podcast-flashcards tools:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Console entry point: `podcast-flashcards` runs the MCP server on stdio."""
+    """Console entry point: MCP server on stdio, or CLI subcommands."""
     args = sys.argv[1:] if argv is None else argv
     if args and args[0] in ("--version", "-V"):
         print(f"podcast-flashcards {__version__}")
@@ -289,12 +289,38 @@ def main(argv: list[str] | None = None) -> None:
         from .site import build_site_cli
 
         raise SystemExit(build_site_cli(args[1:]))
+    cli_cmds = frozenset({"fetch", "guidelines", "save", "decks"})
+    if args and args[0] in cli_cmds:
+        from . import cli
+
+        raise SystemExit(cli.main(args))
     if args and args[0] in ("--help", "-h"):
-        print("podcast-flashcards: MCP server (stdio). Add it to your MCP client; "
-              f"library: {profmod.home_dir()} (set {profmod.ENV_HOME} to change).")
-        print("  podcast-flashcards site <out_dir> [--library PATH] [--only SLUG]")
+        _print_cli_help()
         return
+    if args and args[0] != "mcp":
+        # A typo must not silently start a stdio server that waits forever.
+        print(f"podcast-flashcards: unknown command {args[0]!r}", file=sys.stderr)
+        _print_cli_help(file=sys.stderr)
+        raise SystemExit(2)
     mcp.run()
+
+
+def _print_cli_help(file=None) -> None:
+    import builtins
+    import functools
+
+    print = functools.partial(builtins.print, file=file or sys.stdout)
+    print("podcast-flashcards - MCP server (stdio) or CLI for agents without MCP.")
+    print(f"Library: {profmod.home_dir()} (set {profmod.ENV_HOME} to change).")
+    print()
+    print("Subcommands (JSON on stdout):")
+    print("  fetch <url> [--transcript-file F] [--subtitle F]")
+    print("  guidelines")
+    print("  save <deck.json>")
+    print("  decks")
+    print("  site <out_dir> [--library PATH] [--only SLUG]")
+    print()
+    print("With no args, starts the MCP server (same as `mcp`).")
 
 
 if __name__ == "__main__":

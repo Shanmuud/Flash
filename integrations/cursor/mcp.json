@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "podcast-flashcards": {
+    "flash": {
       "command": "uvx",
       "args": [
         "--from",

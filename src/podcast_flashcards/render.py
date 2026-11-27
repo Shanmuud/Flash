@@ -503,7 +503,12 @@ def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[d
     if unpublished:
         local = "/path/to/podcast-flashcards"
         git_from = f"git+https://github.com/{github_repo or 'OWNER/podcast-flashcards'}.git@{revision}"
-        snippets = {k: v.replace(git_from, local) for k, v in snippets.items()}
+        repo = github_repo or "OWNER/podcast-flashcards"
+        git_bare = f"git+https://github.com/{repo}.git"
+        snippets = {
+            k: v.replace(git_from, local).replace(git_bare, local).replace(repo, local)
+            for k, v in snippets.items()
+        }
     deeplink = cursor_deeplink(json.loads(snippets["cursor_json"]))
     html = _env().get_template("site_index.html").render(
         decks=decks,

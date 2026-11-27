@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "flash": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/OWNER/podcast-flashcards.git",
+        "podcast-flashcards"
+      ],
+      "startup_timeout_sec": 120,
+      "tool_timeout_sec": 180
+    }
+  }
+}

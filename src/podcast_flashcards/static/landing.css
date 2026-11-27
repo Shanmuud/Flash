@@ -121,3 +121,7 @@ blockquote { margin: 14px 0 0; padding-left: 14px; border-left: 3px solid var(--
   .hero { padding-top: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+.panel .alt { font: 15px var(--sans); color: var(--muted); margin: 12px 0 0; }
+.panel .alt code { overflow-wrap: anywhere; }
+.panel .snip + .alt { margin-top: 14px; }
+.panel .alt + .snip { margin-top: 8px; }

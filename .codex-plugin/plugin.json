@@ -1,0 +1,36 @@
+{
+  "name": "flash",
+  "version": "0.1.0",
+  "description": "Turn YouTube talks and lectures into spaced-repetition flashcard decks. Your agent writes the cards; flash fetches transcripts, enforces quality rules, and builds web, Anki, and Markdown outputs.",
+  "author": {
+    "name": "flash"
+  },
+  "repository": "https://github.com/OWNER/podcast-flashcards",
+  "keywords": [
+    "flashcards",
+    "learning",
+    "youtube"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "flash",
+    "shortDescription": "Turn talks into flashcards",
+    "longDescription": "Turn YouTube podcasts and lectures into why/how flashcard decks with built-in review, Anki export, and Markdown. No API key—the host agent writes the cards.",
+    "developerName": "flash",
+    "category": "Learning",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Make flashcards from https://www.youtube.com/watch?v=-5wpm-gesOY",
+      "Set up my flashcard profile for an advanced ML engineer who wants light math.",
+      "List my saved flashcard decks."
+    ],
+    "brandColor": "#1f5f8b",
+    "logo": "./.codex-plugin/logo.png",
+    "composerIcon": "./.codex-plugin/logo.png"
+  }
+}

@@ -14,21 +14,41 @@ agent: fetch_video → get_card_guidelines → picks the best ideas → save_dec
 
 ## Install
 
-Requires [uv](https://docs.astral.sh/uv/) (for `uvx`). Python 3.11+ is fetched automatically.
+Requires [uv](https://docs.astral.sh/uv/) (for `uvx`). Python 3.11+ is fetched automatically. The product name is **flash**; the Python package and CLI stay `podcast-flashcards`.
+
+Pick one path (they share `skills/flash` and the same MCP server):
+
+| Path | What you get |
+|---|---|
+| **Claude Code plugin** | Marketplace `flash`, skill, `/flashcards`, MCP via `claude.mcp.json` |
+| **Codex plugin** | Composer plugin + `codex.mcp.json` (120s startup, 180s tool timeout) |
+| **Cursor plugin** | `.cursor-plugin/plugin.json` + MCP (`claude.mcp.json`) |
+| **`npx skills add`** | Agent-neutral `skills/flash` only (works without MCP if you use the CLI) |
+| **Plain MCP** | `uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards` |
 
 ### Claude Code
-From a local checkout (works today):
 ```bash
-claude mcp add podcast-flashcards -- uvx --from /path/to/podcast-flashcards podcast-flashcards
+claude plugin marketplace add OWNER/podcast-flashcards
+claude plugin install flash@flash
+# or plain MCP:
+claude mcp add flash -- uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards
 ```
-Once the repo is published, swap the path for `git+https://github.com/<your-account>/podcast-flashcards.git`.
-Or install the plugin in `integrations/claude-code/`, which adds the MCP server, a `make-podcast-cards` skill, `/flashcards <url>` and `/flashcards-setup`.
 
 ### Codex
-Copy `integrations/codex/config.toml` into `~/.codex/config.toml`, and the workflow section of `integrations/codex/AGENTS.md` into your `AGENTS.md`.
+```bash
+codex plugin marketplace add OWNER/podcast-flashcards
+codex plugin add flash@flash
+# or paste [mcp_servers.flash] from integrations/codex/config.toml
+```
+
+### Skills CLI (any agent)
+```bash
+npx skills add OWNER/podcast-flashcards
+```
+Agents without MCP can run `podcast-flashcards fetch|guidelines|save|decks` (JSON on stdout). See `skills/flash/SKILL.md`.
 
 ### Cursor
-Copy `integrations/cursor/mcp.json` into `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`), and `integrations/cursor/.cursor/rules/flashcards.mdc` into your project rules.
+Copy `claude.mcp.json` into your MCP config (or install the **flash** cursor plugin from this repo). Optional rule: `integrations/cursor/.cursor/rules/flashcards.mdc`.
 On first load Cursor may briefly show the server as failed while it starts; the tools still work once it is up.
 
 ### Local development
@@ -39,7 +59,8 @@ uv venv && uv pip install -e ".[dev]"
 ```
 For dev, use the `*.local.json` / `config.local.toml` variants in `integrations/`; they run
 `uvx --refresh --from <path-to-checkout> podcast-flashcards` so edits to the checkout are picked up
-(stale `uvx` caches were a common footgun).
+(stale `uvx` caches were a common footgun). To try the plugins from a checkout, point the marketplace at it:
+`claude plugin marketplace add /path/to/podcast-flashcards` or `codex plugin marketplace add /path/to/podcast-flashcards`.
 
 ### YouTube cookies (especially Windows)
 

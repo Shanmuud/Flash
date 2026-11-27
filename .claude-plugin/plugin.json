@@ -1,0 +1,20 @@
+{
+  "name": "flash",
+  "version": "0.1.0",
+  "description": "Turn YouTube talks and lectures into spaced-repetition flashcard decks. Your agent writes the cards; flash fetches transcripts, enforces quality rules, and builds web, Anki, and Markdown outputs.",
+  "author": {
+    "name": "flash"
+  },
+  "repository": "https://github.com/OWNER/podcast-flashcards",
+  "license": "MIT",
+  "keywords": [
+    "flashcards",
+    "learning",
+    "youtube",
+    "spaced-repetition"
+  ],
+  "skills": "./skills/",
+  "commands": "./commands/",
+  "mcpServers": "./claude.mcp.json",
+  "icon": "./.claude-plugin/icon.png"
+}

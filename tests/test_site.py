@@ -69,7 +69,7 @@ def test_install_page_published_snippets(tmp_path):
     html = (tmp_path / "install" / "index.html").read_text(encoding="utf-8")
     snips = mcp_snippets("acme/podcast-flashcards", "main")
     assert snips["claude"] in html
-    assert "[mcp_servers.podcast_flashcards]" in html
+    assert "[mcp_servers.flash]" in html
 
 
 def test_cursor_deeplink_decodes():
@@ -87,3 +87,22 @@ def test_site_only_filter(mini_library, tmp_path):
     out = build_site(tmp_path / "dist", mini_library, only_slugs=["other"])
     assert not (out / slug).is_dir()
     assert "No decks published yet." in (out / "index.html").read_text(encoding="utf-8")
+
+def test_landing_shows_all_install_paths_when_published(tmp_path):
+    from podcast_flashcards.render import render_site_index
+
+    render_site_index(tmp_path, [], [], "acme/podcast-flashcards", "main")
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "claude plugin marketplace add acme/podcast-flashcards" in html
+    assert "codex plugin add flash@flash" in html
+    assert "npx skills add acme/podcast-flashcards" in html
+    assert "[mcp_servers.flash]" in html
+    assert "OWNER" not in html and "Coming soon" not in html
+
+
+def test_landing_unpublished_never_shows_owner_placeholder(tmp_path):
+    from podcast_flashcards.render import render_site_index
+
+    render_site_index(tmp_path, [], [], "OWNER/podcast-flashcards", "main")
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "OWNER" not in html and "Coming soon" in html
