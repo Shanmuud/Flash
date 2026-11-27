@@ -172,3 +172,18 @@ def test_fetch_error_hint_appears_once(monkeypatch):
     with pytest.raises(tmod.TranscriptError) as e:
         server._fetch_video_impl("https://youtu.be/dQw4w9WgXcQ") if hasattr(server, "_fetch_video_impl") else server.fetch_video("https://youtu.be/dQw4w9WgXcQ")
     assert str(e.value).count(tmod.FETCH_FALLBACK_HINT) == 1
+
+
+def test_every_cli_subcommand_is_reachable_from_the_entry_point(monkeypatch):
+    """Regression: 'open' existed in cli.py but the entry point rejected it as unknown."""
+    from podcast_flashcards import cli, server
+
+    seen = []
+    monkeypatch.setattr(cli, "main", lambda argv: seen.append(argv[0]) or 0)
+    names = list(cli.build_parser()._subparsers._group_actions[0].choices)
+    for name in names:
+        try:
+            server.main([name])
+        except SystemExit as e:
+            assert e.code == 0, name
+    assert sorted(seen) == sorted(names)
