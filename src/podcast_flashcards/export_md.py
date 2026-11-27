@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .deck import KIND_LABELS, count_cards, fmt_ts, lens, timestamp_url
+from .deck import FORMAT_LABELS, KIND_LABELS, card_format, count_cards, fmt_ts, lens, timestamp_url
 from .images import credit_line, image_src
 
 
@@ -40,11 +40,22 @@ def deck_to_markdown(deck: dict) -> str:
         if url:
             head += f" [▶ {fmt_ts(sec.get('start_s', 0))}]({timestamp_url(url, sec.get('start_s', 0))})"
         lines += [head, ""]
+        notes = sec.get("notes")
+        if isinstance(notes, list) and notes:
+            lines += ["### Notes", ""]
+            for note in notes:
+                if isinstance(note, str) and note.strip():
+                    lines.append(f"- {note.strip()}")
+            lines.append("")
         for card in sec["cards"]:
             num += 1
+            fmt_label = FORMAT_LABELS.get(card_format(card), "")
             q = card["q"].strip()
             first, *rest = q.splitlines()
-            lines.append(f"**{num}.** {first}")
+            head = f"**{num}.**"
+            if fmt_label:
+                head += f" *{fmt_label}*"
+            lines.append(f"{head} {first}")
             lines += rest
             if card.get("cue"):
                 lines += ["", f"*{card['cue'].strip()}*"]

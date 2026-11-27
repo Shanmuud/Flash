@@ -123,7 +123,7 @@
     if (!btn) return;
     const all = $$(".card:not(.hidden-by-filter)", section);
     const allOpen = all.length > 0 && all.every((c) => c.classList.contains("open"));
-    btn.textContent = allOpen ? "Hide answers" : "Show answers";
+    btn.textContent = allOpen ? "Close all" : "Open all";
     btn.setAttribute("aria-pressed", allOpen ? "true" : "false");
   }
   allCards.forEach((card) => {
@@ -279,17 +279,76 @@
     const lines = [`# ${deck.title || "Flashcards"}`, ""];
     (deck.sections || []).forEach((s) => {
       lines.push(`## ${s.title}`, "");
+      const keyIdeas = (s.notes || []).filter((n) => typeof n === "string" && n.trim());
+      keyIdeas.forEach((n) => lines.push(`- ${n.trim()}`));
+      if (keyIdeas.length) lines.push("");
       (s.cards || []).forEach((c) => {
         const e = effective(c.id);
-        lines.push(`### ${starred.has(c.id) ? "★ " : ""}${(e.q || "").trim()}`, "");
+        const fmt = c.format === "fact" ? "Did you know? " : c.format === "lesson" ? "Lesson: " : "";
+        lines.push(`### ${starred.has(c.id) ? "★ " : ""}${fmt}${(e.q || "").trim()}`, "");
         if (e.cue) lines.push(`→ _${e.cue.replace(/_/g, "")}_`);
         lines.push("", (e.a || "").trim().split("\n").map((l) => "> " + l).join("\n"), "");
+        const mine = (myNotes[c.id] || "").trim();
+        if (mine) lines.push("**My note:** " + mine.replace(/\n+/g, " "), "");
       });
     });
     download("my-flashcards.md", lines.join("\n"), "text/markdown");
   });
   const reset = $("reset-edits");
   if (reset) reset.addEventListener("click", () => { local.set(K("edits"), {}); location.reload(); });
+
+
+  // ------------------------------------------------------- your notes
+  const myNotes = local.get(K("mynotes")) || {};
+  function paintNotes() {
+    allCards.forEach((c) => {
+      const t = (myNotes[c.dataset.id] || "").trim();
+      const box = c.querySelector(".my-note"), btn = c.querySelector(".note-btn");
+      if (box) { box.hidden = !t; box.querySelector(".my-note-text").innerHTML = t ? miniMd(t) : ""; }
+      if (btn) btn.textContent = t ? "edit note" : "note";
+      c.classList.toggle("has-note", !!t);
+    });
+  }
+  paintNotes();
+  const noteEd = $("note-editor");
+  let noting = null;
+  function openNote(card) {
+    noting = card;
+    const h = card.querySelector(".q");
+    $("note-no").textContent = h ? "· " + h.textContent.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+    $("note-text").value = myNotes[card.dataset.id] || "";
+    $("note-delete").hidden = !myNotes[card.dataset.id];
+    noteEd.hidden = false;
+    $("note-text").focus();
+  }
+  function closeNote() { noteEd.hidden = true; if (noting) noting.querySelector(".row").focus({ preventScroll: true }); noting = null; }
+  function saveNote(text) {
+    const id = noting.dataset.id, t = (text || "").trim();
+    if (t) myNotes[id] = t; else delete myNotes[id];
+    local.set(K("mynotes"), myNotes);
+    paintNotes();
+    setOpen(noting, true);
+    closeNote();
+  }
+  if (noteEd) {
+    $$(".note-btn").forEach((b) => b.addEventListener("click", () => openNote(b.closest(".card"))));
+    $("note-form").addEventListener("submit", (ev) => { ev.preventDefault(); saveNote($("note-text").value); });
+    $("note-cancel").addEventListener("click", closeNote);
+    $("note-delete").addEventListener("click", () => saveNote(""));
+    noteEd.addEventListener("click", (ev) => { if (ev.target === noteEd) closeNote(); });
+  }
+
+  // ------------------------------------------------- cards / notes view
+  const viewBtns = $$(".view-btn");
+  function setView(v, remember) {
+    const notes = v === "notes";
+    document.body.classList.toggle("view-notes", notes);
+    viewBtns.forEach((b) => { const on = b.dataset.view === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    allCards.forEach((c) => { const row = c.querySelector(".row"); if (row) { row.tabIndex = notes ? -1 : 0; row.setAttribute("aria-expanded", notes || c.classList.contains("open") ? "true" : "false"); } });
+    if (remember) local.set(K("view"), v);
+  }
+  viewBtns.forEach((b) => b.addEventListener("click", () => setView(b.dataset.view, true)));
+  setView(local.get(K("view")) === "notes" ? "notes" : "cards", false);
 
   // ------------------------------------------- keyboard focus (j / k)
   let focusIdx = -1;
@@ -437,7 +496,8 @@
     }
     const c = effective(current.id);
     $("review-progress").innerHTML = `Card ${done + 1} of ${done + queue.length + 1} <span class="review-today">· ${practise ? "extra practice" : "today's pile"}</span>`;
-    $("review-section").textContent = current.section || "";
+    $("review-section").textContent = (current.format_label ? current.format_label + " · " : "") + (current.section || "");
+    $("review-reveal").firstChild.textContent = current.format === "fact" ? "Why? " : current.format === "lesson" ? "How do we know? " : "Reveal ";
     stamp.hidden = !current.label; stamp.textContent = current.label || "";
     stamp.className = `stamp k-${current.kind}`;
     q.innerHTML = edits[current.id] ? miniMd(c.q) : current.q_html;
@@ -457,6 +517,8 @@
     links.hidden = false;
     const rf = $("review-fig");
     if (rf) { rf.innerHTML = current.fig_html || ""; stepFigures(rf); }
+    const mine = (myNotes[current.id] || "").trim();
+    if (mine) { $("review-a").insertAdjacentHTML("beforeend", `<p class="review-mine"><b>Your note:</b> ${esc(mine)}</p>`); }
     const said = $("review-said");
     if (current.quote) {
       said.innerHTML = `<span class="said-label">In the episode, ${current.quote.ts}</span>“${current.quote.text.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]))}”`;
@@ -484,7 +546,7 @@
     if (last.prev) store.set(last.card.id, last.prev); else { try { localStorage.removeItem(K(last.card.id)); } catch (_) { /* private mode */ } }
     if (last.wasNew) bumpNew(-1);
     queue = last.queue; done = last.done; current = last.card; last = null;
-    $("review-note").textContent = "Undone. Answer that card again.";
+    $("review-note").textContent = "Undone. That card is back.";
     show();
   }
   function open(ev) {
@@ -518,9 +580,78 @@
     if (location.hash === "#review") open();
   }
 
+
+  // ------------------------------------------------------ first-run tour
+  // Interactive: step 1 waits until you actually open a card. Shown once per browser.
+  const tour = $("tour");
+  const TOUR_KEY = "pf:tour:v1";
+  let tourAt = -1, tourTarget = null;
+  const firstOf = (sel) => document.querySelector(sel);
+  const steps = [
+    { title: "Tap a card to open it", body: "Each card is one idea from the talk. Think about it for a second, then tap to see the explanation, the speaker's own words and a link to that moment.", target: () => firstOf(".card .row"), waitFor: "open" },
+    { title: "Not everything is a question", body: "“Did you know?” cards hold surprising facts. “Lesson” cards hold the big takeaways. Questions make you think about how and why.", target: () => firstOf(".card.f-fact .row, .card.f-lesson .row"), skipIfMissing: true },
+    { title: "Add your own note", body: "Jot down a doubt, an example or where you'd use it. Notes stay in this browser and come with you in the Markdown download.", target: () => firstOf(".card.open .note-btn") || firstOf(".note-btn") },
+    { title: "Read it as notes", body: "Switch to Notes to see every idea at once, with the key ideas for each topic. Press N to flip between views.", target: () => firstOf(".views") },
+    { title: "Come back to review", body: "flash brings cards back right before you'd forget: tomorrow, then in longer gaps. Press R any time. That's it, enjoy the deck.", target: () => $("review-link"), last: true },
+  ];
+  const tourOpen = () => !!tour && !tour.hidden;
+  function placeTour() {
+    if (!tourOpen()) return;
+    if (window.matchMedia("(max-width: 700px)").matches || !tourTarget) { tour.style.top = ""; tour.style.left = ""; tour.classList.add("docked"); return; }
+    tour.classList.remove("docked");
+    const r = tourTarget.getBoundingClientRect(), w = tour.offsetWidth, h = tour.offsetHeight;
+    let top = r.bottom + 12;
+    if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 12);
+    const left = Math.min(window.innerWidth - w - 12, Math.max(12, r.left));
+    tour.style.top = top + "px"; tour.style.left = left + "px";
+  }
+  const stepVisible = (x) => !x.skipIfMissing || !!x.target();
+  function showStep(i) {
+    if (tourTarget) tourTarget.classList.remove("tour-target");
+    while (i < steps.length && !stepVisible(steps[i])) i++;
+    if (i >= steps.length) { endTour(); return; }
+    tourAt = i;
+    const st = steps[i];
+    tourTarget = st.target();
+    $("tour-step").textContent = `${steps.slice(0, i + 1).filter(stepVisible).length} of ${steps.filter(stepVisible).length}`;
+    $("tour-title").textContent = st.title;
+    $("tour-body").textContent = st.body;
+    const next = $("tour-next");
+    const waiting = st.waitFor === "open" && !document.querySelector(".card.open");
+    next.textContent = st.last ? "Done" : waiting ? "Open a card to continue" : "Next";
+    next.disabled = waiting;
+    tour.hidden = false;
+    if (tourTarget) {
+      tourTarget.classList.add("tour-target");
+      tourTarget.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    }
+    placeTour();
+    setTimeout(placeTour, reduceMotion ? 0 : 400);
+  }
+  function endTour() {
+    if (!tour) return;
+    if (tourTarget) tourTarget.classList.remove("tour-target");
+    tour.hidden = true; tourAt = -1; tourTarget = null;
+    local.set(TOUR_KEY, 1);
+  }
+  if (tour && allCards.length) {
+    $("tour-next").addEventListener("click", () => { if (steps[tourAt] && steps[tourAt].last) endTour(); else showStep(tourAt + 1); });
+    $("tour-skip").addEventListener("click", endTour);
+    document.addEventListener("click", (ev) => {
+      if (tourAt === 0 && ev.target.closest(".card .row")) setTimeout(() => { if (document.querySelector(".card.open")) showStep(1); }, 60);
+    });
+    window.addEventListener("resize", placeTour);
+    window.addEventListener("scroll", placeTour, { passive: true });
+    const againBtn = $("tour-again");
+    if (againBtn) againBtn.addEventListener("click", () => { setView("cards", true); showStep(0); });
+    if (!local.get(TOUR_KEY) && location.hash !== "#review") setTimeout(() => showStep(0), 500);
+  } else if ($("tour-again")) { $("tour-again").hidden = true; }
+
   // ------------------------------------------------------ keyboard
   document.addEventListener("keydown", (ev) => {
     if (editor && !editor.hidden) { if (ev.key === "Escape") closeEditor(); return; }
+    if (noteEd && !noteEd.hidden) { if (ev.key === "Escape") closeNote(); return; }
+    if (tourOpen() && ev.key === "Escape") { endTour(); return; }
     if (reviewing()) {
       if (ev.key === "Escape") { close(); return; }
       if (ev.key === " " || ev.code === "Space") { ev.preventDefault(); reveal(); return; }
@@ -534,6 +665,7 @@
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.key === "/" && search) { ev.preventDefault(); search.focus(); search.select(); return; }
     if ((ev.key === "r" || ev.key === "R") && link && cards.length) { open(); return; }
+    if ((ev.key === "n" || ev.key === "N") && viewBtns.length) { setView(document.body.classList.contains("view-notes") ? "cards" : "notes", true); return; }
     if (ev.key === "j" || ev.key === "k") {
       const list = visibleCards();
       if (!list.length) return;

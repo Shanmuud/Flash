@@ -146,3 +146,29 @@ def test_unknown_command_errors_instead_of_starting_server(capsys):
         main(["fecth", "https://youtu.be/x"])
     assert e.value.code == 2
     assert "unknown command" in capsys.readouterr().err
+
+
+def test_cli_json_survives_non_cp1252_characters(monkeypatch):
+    import io as _io
+    import sys as _sys
+    from podcast_flashcards import cli
+
+    raw = _io.BytesIO()
+    cp1252_console = _io.TextIOWrapper(raw, encoding="cp1252")  # what Windows gives a piped process
+    monkeypatch.setattr(_sys, "stdout", cp1252_console)
+    cli._print_json({"title": "♪ Never gonna ♪ — Д.Ильин"})
+    out = raw.getvalue().decode("utf-8")
+    assert "♪ Never gonna ♪" in out and "Д" in out
+
+
+def test_fetch_error_hint_appears_once(monkeypatch):
+    import pytest
+    from podcast_flashcards import server, transcript as tmod
+
+    def boom(*a, **k):
+        raise tmod.TranscriptError(f"yt-dlp failed: HTTP Error 429. {tmod.FETCH_FALLBACK_HINT}")
+
+    monkeypatch.setattr(tmod, "fetch", boom)
+    with pytest.raises(tmod.TranscriptError) as e:
+        server._fetch_video_impl("https://youtu.be/dQw4w9WgXcQ") if hasattr(server, "_fetch_video_impl") else server.fetch_video("https://youtu.be/dQw4w9WgXcQ")
+    assert str(e.value).count(tmod.FETCH_FALLBACK_HINT) == 1

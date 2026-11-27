@@ -244,6 +244,9 @@ def build_result(info: dict, vtt_text: str, url: str = "", max_chars: int = DEFA
         "captions": {"lang": (track or {}).get("lang", "en"), "auto": bool((track or {}).get("auto", True)),
                      "chapters": bool(info.get("chapters"))},
         "sections": sections,
+        "youtube_categories": [str(c) for c in (info.get("categories") or []) if c],
+        "youtube_tags": [str(t) for t in (info.get("tags") or [])[:30] if t],
+        "youtube_description": (str(info.get("description") or ""))[:800],
     }
 
 
@@ -280,6 +283,29 @@ def _is_rate_limited(exc: BaseException) -> bool:
     return "429" in msg or "too many requests" in msg
 
 
+def _classify_yt_error(exc: BaseException) -> TranscriptError | None:
+    msg = str(exc).lower()
+    if "private" in msg or "age" in msg and "restrict" in msg:
+        return TranscriptError(
+            "This video is private or age-restricted; paste transcript_text or subtitle_path if you have access."
+        )
+    if "sign in" in msg or "login" in msg:
+        return TranscriptError(
+            "YouTube requires sign-in for this video; use transcript_text or subtitle_path."
+        )
+    if "unavailable" in msg and "live" in msg:
+        return TranscriptError("This video is unavailable (may still be live or removed).")
+    return None
+
+
+def _check_live_status(info: dict) -> None:
+    status = str(info.get("live_status") or "")
+    if status == "is_live":
+        raise TranscriptError("This is a live stream; wait until it ends and captions are available.")
+    if status == "is_upcoming":
+        raise TranscriptError("This video is upcoming / not released yet.")
+
+
 def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict, str]:
     """yt-dlp metadata + best caption track body, with retries on rate limits."""
     try:
@@ -295,6 +321,7 @@ def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict
                 info = ydl.extract_info(url, download=False)
                 if info.get("_type") == "playlist":
                     raise TranscriptError("that URL is a playlist; pass a single video URL")
+                _check_live_status(info)
                 track = pick_track(info, langs)
                 if track is None:
                     raise TranscriptError(
@@ -305,6 +332,9 @@ def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict
             raise
         except Exception as e:
             last_err = e
+            mapped = _classify_yt_error(e)
+            if mapped:
+                raise mapped from e
             if _is_rate_limited(e) and attempt < len(_RATE_LIMIT_BACKOFF_S):
                 time.sleep(_RATE_LIMIT_BACKOFF_S[attempt])
                 continue

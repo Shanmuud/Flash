@@ -125,3 +125,14 @@ blockquote { margin: 14px 0 0; padding-left: 14px; border-left: 3px solid var(--
 .panel .alt code { overflow-wrap: anywhere; }
 .panel .snip + .alt { margin-top: 14px; }
 .panel .alt + .snip { margin-top: 8px; }
+
+/* local library */
+.library .lib-head { border-top: 0; padding-top: 24px; }
+.lib-new { font: 15px var(--sans); color: var(--muted); margin: -8px 0 0; }
+.lib-empty { margin-top: 28px; padding: 22px 24px; border: 1px dashed var(--rule); border-radius: 12px; color: var(--soft); max-width: 640px; }
+.lib-empty p { margin: 0; }
+.lib-item { position: relative; }
+.lib-review { position: absolute; top: 10px; right: 10px; font: 500 13px var(--sans); color: #fff; background: rgba(15, 20, 28, .72); border-radius: 999px; padding: 5px 12px; text-decoration: none; }
+.lib-review:hover { background: var(--accent); color: var(--accent-ink); }
+.deck-grid a.lib-review { display: inline; height: auto; border: 0; }
+.card-fmt { display: block; width: fit-content; margin-bottom: 8px; padding: 2px 9px; border-radius: 999px; font: 600 11.5px var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }

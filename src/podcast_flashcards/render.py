@@ -243,6 +243,22 @@ def card_count(deck: Mapping[str, Any]) -> int:
     return sum(len(s.get("cards") or []) for s in deck.get("sections") or [])
 
 
+FORMAT_LABELS = {"question": "", "fact": "Did you know?", "lesson": "Lesson"}
+
+
+def card_format(card: Mapping[str, Any]) -> str:
+    """question (default), fact or lesson. Unknown values fall back to question for display."""
+    f = str(card.get("format") or "question").strip().lower()
+    return f if f in FORMAT_LABELS else "question"
+
+
+def section_notes(section: Mapping[str, Any]) -> List[Markup]:
+    notes = section.get("notes") or []
+    if not isinstance(notes, list):
+        return []
+    return [md(str(n)) for n in notes if isinstance(n, str) and n.strip()][:4]
+
+
 def flatten_cards(deck: Mapping[str, Any], segs: Optional[List[tuple]] = None) -> List[dict]:
     """Stable list of {id, q, a, q_html, a_html, kind, t_s, section, n} for review mode."""
     out: List[dict] = []
@@ -265,6 +281,8 @@ def flatten_cards(deck: Mapping[str, Any], segs: Optional[List[tuple]] = None) -
                 "fig_html": figure_html(card.get("figure")) + image_html(card.get("image")),
                 "kind": lens(card.get("kind") or ""),
                 "label": KIND_LABELS.get(lens(card.get("kind") or ""), ""),
+                "format": card_format(card),
+                "format_label": FORMAT_LABELS[card_format(card)],
                 "cue": card.get("cue") or "",
                 "t_s": card.get("t_s"),
                 "in_section": in_section,
@@ -378,6 +396,8 @@ def render_deck(
                 "n": i,
                 "kind": lens(card.get("kind") or ""),
                 "label": KIND_LABELS.get(lens(card.get("kind") or ""), ""),
+                "format": card_format(card),
+                "format_label": FORMAT_LABELS[card_format(card)],
                 "cue": card.get("cue") or "",
                 "q_html": md(card.get("q")),
                 "a_html": md(card.get("a")),
@@ -387,6 +407,7 @@ def render_deck(
                 "quote": verify_quote(card, segs),
             })
         sections.append({"title": section.get("title") or "", "cards": cards, "n": si,
+                         "notes": section_notes(section),
                          "watch_url": youtube_at(url, start) if url else None, "ts": short_ts(start)})
 
     title, subtitle = split_title(deck_dict.get("title") or "")

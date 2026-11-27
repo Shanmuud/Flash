@@ -33,7 +33,8 @@ def test_render_index_lists_library_decks(tmp_path):
     assert f'decks/{deck["slug"]}/index.html' in html
     assert "decks/other-talk/index.html" in html
     assert (tmp_path / "static" / "app.js").is_file()
-    assert 'href="static/style.css"' in html
+    assert 'href="static/landing.css"' in html
+    assert "fonts.googleapis" not in html  # works offline, no third-party requests
 
 
 def test_render_index_empty_library(tmp_path):

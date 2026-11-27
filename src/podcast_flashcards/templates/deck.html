@@ -18,6 +18,7 @@
       <p>
         <button type="button" class="label theme-toggle" id="theme-toggle" aria-pressed="false">Theme</button>
         <a class="label" href="#review" id="review-link">Review</a>
+        <span class="views" role="group" aria-label="View"><button type="button" class="label view-btn on" data-view="cards" aria-pressed="true">Cards</button><button type="button" class="label view-btn" data-view="notes" aria-pressed="false">Notes</button></span>
         <a class="label" href="flashcards.apkg" download>Anki deck</a>
         <a class="label" href="flashcards.md" download>Markdown</a>
         {% if video.url %}<a class="label" href="{{ video.url }}" target="_blank" rel="noopener">Episode</a>{% endif %}
@@ -31,12 +32,15 @@
       <h2>{{ section.title }}</h2>
       {% if section.watch_url %}<a class="ts" href="{{ section.watch_url }}" target="_blank" rel="noopener" title="Watch this part">{{ section.ts }}</a>{% endif %}
     </header>
+    {% if section.notes %}
+    <div class="sec-notes"><p class="label">Key ideas</p><ul>{% for n in section.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>
+    {% endif %}
     <ol class="cards">
       {% for card in section.cards %}
-      <li class="card k-{{ card.kind }}" id="card-{{ card.id }}" data-id="{{ card.id }}" data-kind="{{ card.kind }}">
+      <li class="card k-{{ card.kind }} f-{{ card.format }}" id="card-{{ card.id }}" data-id="{{ card.id }}" data-kind="{{ card.kind }}" data-format="{{ card.format }}">
         <div class="face front row" role="button" tabindex="0" aria-expanded="false">
           <span class="n">{{ card.n }}</span>
-          <div class="q">{{ card.q_html }}</div>
+          <div class="q">{% if card.format_label %}<span class="fmt">{{ card.format_label }}</span>{% endif %}{{ card.q_html }}</div>
           <span class="mark" aria-hidden="true"></span>
         </div>
         <div class="back-wrap"><div class="face back a"><div class="a-in">
@@ -45,8 +49,10 @@
           <div class="card-tools">
             {% if card.watch_url %}<a class="card-ts" href="{{ card.watch_url }}" target="_blank" rel="noopener">{{ card.ts }}</a>{% endif %}
             <button type="button" class="tool star" aria-pressed="false"><span aria-hidden="true">☆</span> star</button>
+            <button type="button" class="tool note-btn">note</button>
             <button type="button" class="tool edit">edit</button>
           </div>
+          <div class="my-note" hidden><p class="label">Your note</p><div class="my-note-text"></div></div>
         </div></div></div>
       </li>
       {% endfor %}
@@ -69,9 +75,10 @@
     <p id="edits-bar" hidden><span>Cards you changed: <b id="edits-count">0</b></span>
       <button type="button" id="download-edits">Edited deck.json</button>
       <button type="button" id="reset-edits">Undo all edits</button></p>
-    <p><button type="button" id="download-md">My cards, with stars and edits</button>
+    <p><button type="button" id="download-md">My cards and notes (Markdown)</button>
       {% if show_transcript_download %}<a href="transcript.md" download>Transcript</a>{% endif %}
-      <a href="how.html">How these were chosen</a></p>
+      <a href="how.html">How these were chosen</a>
+      <button type="button" id="tour-again">Show me around</button></p>
   </footer>
 </main>
 
@@ -80,7 +87,7 @@
     <p class="label" style="margin:0">Edit card <span id="editor-no"></span></p>
     <label>Front<textarea id="ed-q" rows="3"></textarea></label>
     <input type="hidden" id="ed-cue">
-    <label>Answer<textarea id="ed-a" rows="7"></textarea></label>
+    <label>Back<textarea id="ed-a" rows="7"></textarea></label>
     <p class="editor-actions">
       <button type="button" class="plain-btn" id="ed-bold">Bold selection</button>
       <button type="button" class="plain-btn" id="ed-revert">Back to original</button>
@@ -88,6 +95,25 @@
       <button type="submit" class="btn">Save</button>
     </p>
   </form>
+</div>
+
+<div class="editor" id="note-editor" hidden role="dialog" aria-modal="true" aria-label="Your note">
+  <form class="editor-card" id="note-form">
+    <p class="label" style="margin:0">Your note <span id="note-no"></span></p>
+    <label>Anything you want to remember: a link to your own work, a doubt, an example<textarea id="note-text" rows="5" maxlength="4000"></textarea></label>
+    <p class="editor-actions">
+      <button type="button" class="plain-btn" id="note-delete">Delete note</button>
+      <button type="button" class="plain-btn" id="note-cancel">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </p>
+  </form>
+</div>
+
+<div class="tour" id="tour" hidden role="dialog" aria-modal="false" aria-labelledby="tour-title">
+  <p class="tour-step label" id="tour-step"></p>
+  <p class="tour-title" id="tour-title"></p>
+  <p class="tour-body" id="tour-body"></p>
+  <p class="tour-actions"><button type="button" class="plain-btn" id="tour-skip">Skip tour</button><button type="button" class="tour-next" id="tour-next">Next</button></p>
 </div>
 
 <div id="review" class="review" hidden role="dialog" aria-modal="true" aria-label="Review">
@@ -108,10 +134,10 @@
       <blockquote id="review-said" hidden></blockquote>
       <p class="review-links" id="review-links" hidden></p>
     </div>
-    <p class="review-undo"><button type="button" class="plain-btn" id="review-undo" hidden>Undo last answer <kbd>u</kbd></button></p>
+    <p class="review-undo"><button type="button" class="plain-btn" id="review-undo" hidden>Undo <kbd>u</kbd></button></p>
     <p class="review-actions">
-      <button type="button" class="btn" id="review-reveal">Show answer <kbd>space</kbd></button>
-      <button type="button" class="btn" id="review-again" hidden>Didn't remember <kbd>1</kbd></button>
+      <button type="button" class="btn" id="review-reveal">Reveal <kbd>space</kbd></button>
+      <button type="button" class="btn" id="review-again" hidden>Remind me again <kbd>1</kbd></button>
       <button type="button" class="btn" id="review-good" hidden>Got it <kbd>2</kbd></button>
     </p>
   </div>

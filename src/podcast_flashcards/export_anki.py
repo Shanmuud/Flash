@@ -21,7 +21,7 @@ import genanki
 
 from .figures import figure_html
 from .images import image_html
-from .deck import KIND_LABELS, fmt_ts, lens, slugify, timestamp_url
+from .deck import FORMAT_LABELS, KIND_LABELS, card_format, fmt_ts, lens, slugify, timestamp_url
 
 MODEL_NAME = "Podcast flashcards (v1)"
 
@@ -32,6 +32,7 @@ CSS = """\
 .nightMode.card, .night_mode .card { color: #ecebe6; background: #1c1c1a; }
 .q { font-weight: 600; }
 .a { margin-top: 4px; }
+.format-label { font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: #7a7974; margin-bottom: 6px; }
 .meta { margin-top: 18px; font-size: 13px; color: #7a7974; }
 .meta a { color: inherit; }
 hr#answer { border: 0; border-top: 1px solid #c3c2b7; margin: 14px 0; }
@@ -164,9 +165,13 @@ def build_package(deck: dict, out_dir: Path | None = None) -> genanki.Package:
                     back += image_html(img)
             else:
                 back += image_html(img)
+            fmt_label = FORMAT_LABELS.get(card_format(card), "")
+            front = markdown_to_html(card["q"])
+            if fmt_label:
+                front = f'<div class="format-label">{html.escape(fmt_label)}</div>' + front
             note = genanki.Note(
                 model=model,
-                fields=[markdown_to_html(card["q"]) + (f'<p class="cue"><i>{html.escape(card["cue"])}</i></p>' if card.get("cue") else ""),
+                fields=[front + (f'<p class="cue"><i>{html.escape(card["cue"])}</i></p>' if card.get("cue") else ""),
                         back,
                         html.escape(sec["title"]), source, KIND_LABELS.get(lens(card.get("kind") or ""), card["kind"]), card["id"]],
                 tags=list(dict.fromkeys(tags)),

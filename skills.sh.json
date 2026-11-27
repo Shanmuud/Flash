@@ -4,7 +4,7 @@
     {
       "title": "Learning",
       "description": "Turn talks into flashcards.",
-      "skills": ["flash"]
+      "skills": ["flash", "flash-review"]
     }
   ]
 }

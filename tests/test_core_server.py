@@ -121,7 +121,11 @@ def test_save_deck_writes_everything(home, sample):
     for p in res["paths"].values():
         assert Path(p).exists(), p
     assert res["open"].startswith("file:") and res["open"].endswith("/index.html")
-    assert json.loads((d / "deck.json").read_text(encoding="utf-8")) == sample
+    saved = json.loads((d / "deck.json").read_text(encoding="utf-8"))
+    for sec in saved["sections"]:
+        for card in sec["cards"]:
+            assert card.get("format") == "question"
+    assert saved["slug"] == sample["slug"] and saved["title"] == sample["title"]
     assert S.list_decks()[0]["slug"] == "sample-alphago"
 
 

@@ -82,6 +82,7 @@ def _sample_card(data: dict, slug: str, deck_title: str) -> dict | None:
     t = pick.get("t_s")
     return {
         "q": pick.get("q", ""),
+        "format_label": {"fact": "Did you know?", "lesson": "Lesson"}.get(str(pick.get("format") or ""), ""),
         "a": pick.get("a", ""),
         "quote": pick.get("quote", ""),
         "ts": short_ts(t) if isinstance(t, (int, float)) else "",

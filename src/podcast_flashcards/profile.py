@@ -26,6 +26,7 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "style": {"analogies": True, "include_numbers": True, "math": "when essential"},
     "avoid": ["trivia about guests", "sponsor reads"],
     "language": "en",
+    "auto_open": True,
 }
 
 MATH_LEVELS = ("none", "when essential", "full")
@@ -90,6 +91,8 @@ def validate_profile(profile: dict) -> list[str]:
                     errors.append(f"style.{key}: must be true or false")
             if "math" in style and style["math"] not in MATH_LEVELS:
                 errors.append(f"style.math: must be one of {', '.join(repr(m) for m in MATH_LEVELS)}")
+    if "auto_open" in profile and not isinstance(profile["auto_open"], bool):
+        errors.append("auto_open: must be true or false")
     return errors
 
 

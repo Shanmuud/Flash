@@ -23,7 +23,7 @@
     <div class="hero-copy">
       <p class="eyebrow">For podcasts, lectures and talks on YouTube</p>
       <h1>Watch a talk once.<br>Keep the ideas.</h1>
-      <p class="lede">Paste a YouTube link into Claude Code, Cursor or Codex. You get the talk's best ideas as short <em>why</em> and <em>how</em> cards, each one backed by the speaker's own words and a timestamp. Then flash quizzes you right before you'd forget.</p>
+      <p class="lede">Paste a YouTube link into Claude Code, Cursor or Codex. You get the talk's best ideas as short cards (questions, surprising facts and lessons), each backed by the speaker's own words and a timestamp. Then flash brings them back right before you'd forget.</p>
       <p class="ctas">
         <a class="btn primary" href="#install">Add it to your agent</a>
         <a class="btn" href="#decks">Browse decks</a>
@@ -37,8 +37,8 @@
         {% for c in samples %}
         <article class="flip{% if loop.first %} current{% endif %}" data-i="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
           <p class="card-src"><a href="{{ c.deck_href }}">{{ c.deck_title }}</a>{% if c.ts %} · <a href="{{ c.video_at }}" rel="noopener">{{ c.ts }}</a>{% endif %}</p>
-          <p class="card-q">{{ c.q }}</p>
-          <button type="button" class="reveal" aria-expanded="false">Show answer <span aria-hidden="true">↓</span></button>
+          <p class="card-q">{% if c.format_label %}<span class="card-fmt">{{ c.format_label }}</span>{% endif %}{{ c.q }}</p>
+          <button type="button" class="reveal" aria-expanded="false">Tell me more <span aria-hidden="true">↓</span></button>
           <div class="card-a" hidden>
             <div class="card-a-body">{{ c.a_html }}</div>
             {% if c.img %}
@@ -58,7 +58,7 @@
         <button type="button" class="btn small" id="stack-next">Next card →</button>
       </div>
       {% endif %}
-      <p class="demo-note">Real cards from the decks below. Click to flip.</p>
+      <p class="demo-note">Real cards from the decks below. Click one.</p>
     </div>
     {% endif %}
   </section>
@@ -86,8 +86,8 @@
     </div>
 
     <div class="why">
-      <div><h3>Ideas, not summaries</h3><p>Each card asks <em>why</em> or <em>how</em>, with one question and a short answer. Diagrams come from Wikimedia and open papers, with credit.</p></div>
-      <div><h3>Every answer has a receipt</h3><p>A word-for-word quote and a link to the exact moment in the video, so you can check it.</p></div>
+      <div><h3>Ideas, not summaries</h3><p>Each card is a <em>why</em> or <em>how</em> question, a surprising fact, or a lesson from the talk, explained in a couple of lines. Diagrams come from Wikimedia and open papers, with credit.</p></div>
+      <div><h3>Every card has a receipt</h3><p>A word-for-word quote and a link to the exact moment in the video, so you can check it.</p></div>
       <div><h3>Review that sticks</h3><p>Built-in spaced review in the browser, plus an Anki deck and Markdown for your notes.</p></div>
     </div>
   </section>

@@ -29,6 +29,13 @@ KIND_LABELS = {"surprise": "Wait, what?", "aha": "Aha", "unique": "Only here",
 LEGACY_KINDS = {"concept": "term", "why": "aha", "how": "model", "formula": "model",
                 "compare": "aha", "example": "unique"}
 ALL_KINDS = KINDS + tuple(LEGACY_KINDS)
+CARD_FORMATS = ("question", "fact", "lesson")
+FORMAT_LABELS = {"question": "", "fact": "Did you know?", "lesson": "Lesson"}
+FIT_VERDICTS = frozenset({"good", "doubtful", "skip"})
+SECTION_NOTES_MAX = 4
+SECTION_NOTE_WORD_MAX = 40
+
+_BANNED_FRONT_ANSWER = re.compile(r"\banswer\b", re.I)
 
 
 def lens(kind: str) -> str:
@@ -129,6 +136,22 @@ def validate(deck: Any) -> list[str]:
             err(f"created: must be a YYYY-MM-DD date (got {created!r})")
     if "profile_used" in deck and not isinstance(deck["profile_used"], str):
         err("profile_used: must be a string")
+    fit = deck.get("fit")
+    if fit is not None:
+        if not isinstance(fit, dict):
+            err("fit: must be an object with verdict, reasons, category")
+        else:
+            v = fit.get("verdict")
+            if v not in FIT_VERDICTS:
+                err(f"fit.verdict: must be one of {' | '.join(sorted(FIT_VERDICTS))} (got {v!r})")
+            rs = fit.get("reasons")
+            if rs is not None and not isinstance(rs, list):
+                err("fit.reasons: must be a list of strings")
+            cat = fit.get("category")
+            if cat is not None and not isinstance(cat, str):
+                err("fit.category: must be a string")
+            if "override" in fit and not isinstance(fit.get("override"), bool):
+                err("fit.override: must be true or false")
     if "further_reading" in deck and deck["further_reading"] is not None:
         fr = deck["further_reading"]
         if not isinstance(fr, list):
@@ -176,6 +199,16 @@ def validate(deck: Any) -> list[str]:
             err(f"{sp}.title: required, a non-empty string")
         if not _is_num(sec.get("start_s")) or sec.get("start_s", 0) < 0:
             err(f"{sp}.start_s: required, a number of seconds >= 0 (use 0 if unknown)")
+        notes = sec.get("notes")
+        if notes is not None:
+            if not isinstance(notes, list):
+                err(f"{sp}.notes: must be a list of markdown strings")
+            elif len(notes) > SECTION_NOTES_MAX:
+                err(f"{sp}.notes: at most {SECTION_NOTES_MAX} items (got {len(notes)})")
+            else:
+                for ni, note in enumerate(notes):
+                    if not _nonempty_str(note):
+                        err(f"{sp}.notes[{ni}]: must be a non-empty string")
         cards = sec.get("cards")
         if not isinstance(cards, list) or not cards:
             err(f"{sp}.cards: required, a non-empty list (drop sections with no cards)")
@@ -198,6 +231,9 @@ def validate(deck: Any) -> list[str]:
             kind = card.get("kind")
             if kind not in ALL_KINDS:
                 err(f"{cp}.kind: must be one of {' | '.join(KINDS)} (got {kind!r})")
+            fmt = card.get("format", "question")
+            if fmt not in CARD_FORMATS:
+                err(f"{cp}.format: must be one of {' | '.join(CARD_FORMATS)} (got {fmt!r})")
             if "t_s" in card and card["t_s"] is not None:
                 if not _is_num(card["t_s"]) or card["t_s"] < 0:
                     err(f"{cp}.t_s: must be a number of seconds >= 0")
@@ -237,6 +273,35 @@ _PAST_NARRATIVE = re.compile(
     r"\b(returned|flew|dove|storm|valley|pilot|troops|rounded|counting|killed|landed|spilled)\b",
     re.I,
 )
+
+
+def card_format(card: dict) -> str:
+    fmt = card.get("format") or "question"
+    return fmt if fmt in CARD_FORMATS else "question"
+
+
+def resolve_slug_collision(deck: dict, home=None) -> str:
+    """If slug is taken by another video, return slug-2, slug-3, …"""
+    video_id = str((deck.get("video") or {}).get("id") or "")
+    base = deck.get("slug") or ""
+    if not base or not SLUG_RE.match(base):
+        return base
+    slug = base
+    for n in range(2, 100):
+        path = deck_dir(slug, home) / "deck.json"
+        if not path.is_file():
+            return slug
+        try:
+            other = json.loads(path.read_text(encoding="utf-8"))
+            other_id = str((other.get("video") or {}).get("id") or "")
+            if not video_id or other_id == video_id:
+                return slug
+        except (OSError, json.JSONDecodeError):
+            return slug
+        slug = f"{base}-{n}"
+        if not SLUG_RE.match(slug):
+            slug = f"{base}-{n}"
+    return slug
 
 
 def back_looks_like_pure_narrative(answer: str) -> bool:
@@ -360,6 +425,26 @@ def quality_warnings(deck: dict) -> list[str]:
          [cid(c) for c in cards if _PERSONAL.search(words(c))])
     flag("back looks like narrative only; state the mechanism the story illustrates",
          [cid(c) for c in cards if back_looks_like_pure_narrative(c.get("a") or "")])
+    flag("front uses the word 'answer'; rephrase for curious readers",
+         [cid(c) for c in cards if _BANNED_FRONT_ANSWER.search(c.get("q") or "")])
+    flag("question format: front must end with ?",
+         [cid(c) for c in cards if card_format(c) == "question" and "?" not in (c.get("q") or "")])
+    flag("fact/lesson format: front must be a statement without ?",
+         [cid(c) for c in cards
+          if card_format(c) in ("fact", "lesson") and "?" in (c.get("q") or "").rstrip()])
+    for si, sec in enumerate(sections):
+        notes = sec.get("notes")
+        if isinstance(notes, list):
+            bad = [f"sections[{si}].notes[{i}]"
+                   for i, n in enumerate(notes)
+                   if isinstance(n, str) and len(n.split()) > SECTION_NOTE_WORD_MAX]
+            if bad:
+                flag(f"section note over {SECTION_NOTE_WORD_MAX} words", bad)
+            if len(notes) > SECTION_NOTES_MAX:
+                out.append(f"sections[{si}].notes: more than {SECTION_NOTES_MAX} notes")
+    fit = deck.get("fit") or {}
+    if fit.get("verdict") == "skip" and n_cards > 0 and not fit.get("override"):
+        out.append("fit.verdict is skip but the deck has cards; remove cards or set fit.override true if the user insisted")
     if len(host) > 3:
         flag(f"names the host or channel ({host})", [cid(c) for c in cards if host.lower() in words(c).lower()])
     if n_sec > 9:
@@ -415,6 +500,7 @@ def normalize(deck: dict, profile_name: str | None = None, today: str | None = N
         d["slug"] = slugify(slug)  # e.g. "If-UPI-Is-Free" -> "if-upi-is-free"
     elif not slug and _nonempty_str(d.get("title")):
         d["slug"] = slugify(d["title"])
+    d["slug"] = resolve_slug_collision(d)
     d.setdefault("created", today or _dt.date.today().isoformat())
     if profile_name and not d.get("profile_used"):
         d["profile_used"] = profile_name
@@ -433,8 +519,10 @@ def normalize(deck: dict, profile_name: str | None = None, today: str | None = N
             sec["start_s"] = 0
         prefix = slugify(sec.get("title") or "section", max_len=24)
         for n, card in enumerate(sec.get("cards") or [], start=1):
-            if isinstance(card, dict) and not card.get("id"):
-                card["id"] = f"{prefix}-{n}"
+            if isinstance(card, dict):
+                if not card.get("id"):
+                    card["id"] = f"{prefix}-{n}"
+                card.setdefault("format", "question")
     return d
 
 

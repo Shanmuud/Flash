@@ -110,7 +110,8 @@ def test_library_newest_first(sample, tmp_path):
         (d / "deck.json").write_text(json.dumps(dict(sample, slug=slug, created=created, title=title)), "utf-8")
     html = R.render_index(tmp_path).read_text(encoding="utf-8")
     assert html.index("decks/new/index.html") < html.index("decks/old/index.html")
-    assert '<p class="subtitle">B</p>' in html and "JAN 2025 · 5 CARDS" in html
+    assert '<span class="deck-sub">B</span>' in html and "5 cards" in html
+    assert 'decks/new/index.html#review' in html  # one-click review from the library
 
 
 def test_quotes_are_verified_and_opinions_recorded():

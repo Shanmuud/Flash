@@ -25,6 +25,8 @@ from .export_anki import export_anki
 from .export_md import export_md
 from .guidelines import render_guidelines
 from . import images as imgmod
+from .browser_open import try_open_uri
+from .fit import assess_fit, words_per_minute_from_sections
 
 INSTRUCTIONS = """\
 podcast-flashcards turns a YouTube video (podcast, lecture, talk) into a spaced-repetition
@@ -67,6 +69,21 @@ def _cached_fetch(url: str, max_chars: int) -> dict | None:
 
 def _file_uri(path: Path) -> str:
     return path.resolve().as_uri()
+
+
+def _attach_fit(result: dict) -> dict:
+    """Add `fit` to a fetch_video payload (also copy into deck.fit when saving)."""
+    duration = int((result.get("video") or {}).get("duration_s") or 0)
+    wpm = words_per_minute_from_sections(result.get("sections") or [], duration)
+    lang = str((result.get("captions") or {}).get("lang") or "en")
+    info = {
+        "title": result.get("title"),
+        "categories": result.get("youtube_categories") or [],
+        "tags": result.get("youtube_tags") or [],
+        "description": result.get("youtube_description") or "",
+    }
+    result["fit"] = assess_fit(info, wpm=wpm, caption_lang=lang)
+    return result
 
 
 def _coerce_deck_input(deck: dict[str, Any] | str) -> tuple[dict[str, Any] | None, list[str] | None]:
@@ -130,9 +147,14 @@ def fetch_video(
         try:
             result = tmod.fetch(url, max_chars=max_chars)
         except tmod.TranscriptError as e:
-            raise tmod.TranscriptError(f"{e} {tmod.FETCH_FALLBACK_HINT}") from e
+            msg = str(e)
+            # transcript.fetch already appends the hint for yt-dlp failures; add it only once.
+            if tmod.FETCH_FALLBACK_HINT not in msg:
+                msg = f"{msg} {tmod.FETCH_FALLBACK_HINT}"
+            raise tmod.TranscriptError(msg) from e
     # Always hand the agent a slug that save_deck accepts (lowercase [a-z0-9-]).
     result["slug"] = deckmod.slugify(result.get("slug") or result.get("title") or "")
+    _attach_fit(result)
     out_dir = deckmod.deck_dir(result["slug"])
     out_dir.mkdir(parents=True, exist_ok=True)
     tpath = out_dir / "transcript.md"
@@ -153,8 +175,7 @@ def get_card_guidelines() -> str:
     return render_guidelines(profmod.load_profile())
 
 
-@mcp.tool()
-def save_deck(deck: dict[str, Any] | str) -> dict:
+def save_deck_impl(deck: dict[str, Any] | str, *, open_browser: bool | None = None) -> dict:
     """STEP 3. Validate and save the deck you wrote, then build all outputs: deck.json,
     the web page (index.html, with review mode), flashcards.apkg (Anki) and
     flashcards.md, plus the library index of all decks.
@@ -174,6 +195,11 @@ def save_deck(deck: dict[str, Any] | str) -> dict:
     deck = data_in
     prof = profmod.load_profile()
     data = deckmod.normalize(deck, profile_name=prof.get("name"))
+    if deckmod.count_cards(data) == 0:
+        return {
+            "ok": False,
+            "errors": ["nothing worth keeping — add at least one card, or skip saving when the video has no ideas."],
+        }
     errors = deckmod.validate(data)
     if errors:
         return {"ok": False, "errors": errors,
@@ -224,17 +250,45 @@ def save_deck(deck: dict[str, Any] | str) -> dict:
     result: dict[str, Any] = {"ok": True, "slug": data["slug"], "title": data["title"],
                               "cards": deckmod.count_cards(data),
                               "sections": len(data["sections"]), "paths": paths}
+    opened = False
     if "html" in paths:
         result["open"] = _file_uri(Path(paths["html"]))
+        want = prof.get("auto_open", True) if open_browser is None else bool(open_browser)
+        if want:
+            opened = try_open_uri(result["open"])
+    result["opened"] = opened
     if warnings:
         result["warnings"] = warnings
     return result
 
 
 @mcp.tool()
+def save_deck(deck: dict[str, Any] | str, open: bool | None = None) -> dict:
+    """STEP 3. Validate and save the deck (see save_deck_impl). `open` overrides profile auto_open."""
+    return save_deck_impl(deck, open_browser=open)
+
+
+@mcp.tool()
 def list_decks() -> list[dict]:
     """All saved decks, newest first: [{slug, title, cards, created, path}]."""
     return deckmod.list_decks()
+
+
+def open_deck(slug: str | None = None) -> dict[str, Any]:
+    """Open library index or one deck in the browser; returns {ok, path, opened}."""
+    home = profmod.home_dir()
+    if slug:
+        path = deckmod.deck_dir(slug) / "index.html"
+        if not path.is_file():
+            slugs = [d["slug"] for d in deckmod.list_decks()]
+            return {"ok": False, "error": f"unknown slug {slug!r}", "slugs": slugs}
+    else:
+        path = home / "index.html"
+        if not path.is_file():
+            path = deckmod.decks_dir()  # fall back to folder
+    uri = _file_uri(path)
+    opened = try_open_uri(uri)
+    return {"ok": True, "path": str(path), "opened": opened}
 
 
 @mcp.tool()
@@ -318,6 +372,7 @@ def _print_cli_help(file=None) -> None:
     print("  guidelines")
     print("  save <deck.json>")
     print("  decks")
+    print("  open [slug]")
     print("  site <out_dir> [--library PATH] [--only SLUG]")
     print()
     print("With no args, starts the MCP server (same as `mcp`).")

@@ -3,40 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Flashcard library</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Caveat:wght@500&display=swap">
-  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+  <title>Your decks · flash</title>
+  <link rel="stylesheet" href="{{ static_prefix }}/landing.css">
 </head>
-<body class="library-page">
-<header class="masthead">
-  <p class="kicker caps"><span>Podcast flashcards</span><span aria-hidden="true">·</span><span>{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</span>
-    <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
-  <h1>Your library</h1>
-  <p class="summary">Every episode you've turned into cards. Open one to read it, then press <em>Review</em> inside to practise what's due.</p>
+<body class="landing library">
+<header class="nav">
+  <span class="wordmark">flash</span>
+  <nav aria-label="Library">
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Theme</button>
+  </nav>
 </header>
-<main class="page">
-  {% if not decks %}
-  <p class="empty">No decks yet. Ask your agent to make flashcards from a YouTube video.</p>
-  {% else %}
-  <ol class="library">
-    {% for d in decks %}
-    <li>
-      <a href="{{ d.href }}" title="{{ d.full_title }}">
-        {% if d.thumbnail %}<img src="{{ d.thumbnail }}" alt="" loading="lazy">{% endif %}
-        <div class="lib-body">
-          <p class="meta caps">{{ d.meta }}</p>
-          <span class="lib-title">{{ d.title }}</span>
-          {% if d.subtitle %}<p class="subtitle">{{ d.subtitle }}</p>{% endif %}
-          {% if d.channel %}<p class="channel">{{ d.channel }}</p>{% endif %}
-        </div>
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
-  {% endif %}
+<main>
+  <section class="decks lib-head">
+    <h2>Your decks</h2>
+    <p class="sub">{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }} on this computer. Open one to read it, or jump straight into what's due today.</p>
+    <p class="lib-new">New deck: tell your agent <code>make flashcards from &lt;youtube link&gt;</code></p>
+    {% if not decks %}
+    <div class="lib-empty">
+      <p><b>No decks yet.</b> Paste a YouTube link into Claude Code, Codex or Cursor and say “make flashcards from” it. The deck opens here when it's ready.</p>
+    </div>
+    {% else %}
+    <ul class="deck-grid">
+      {% for d in decks %}
+      <li class="lib-item">
+        <a href="{{ d.href }}" title="{{ d.full_title }}">
+          {% if d.thumbnail %}<img class="thumb" src="{{ d.thumbnail }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+          <span class="deck-meta">{{ d.cards }} card{{ "" if d.cards == 1 else "s" }}{% if d.channel %} · {{ d.channel }}{% endif %}</span>
+          <span class="deck-title">{{ d.title }}</span>
+          {% if d.subtitle %}<span class="deck-sub">{{ d.subtitle }}</span>{% endif %}
+        </a>
+        <a class="lib-review" href="{{ d.href }}#review">Review</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
 </main>
+<footer class="foot"><p>Decks live in this folder. Delete a deck's folder to remove it. Your stars, notes and review progress are kept in this browser.</p></footer>
 <script defer src="{{ static_prefix }}/theme.js"></script>
 </body>
 </html>

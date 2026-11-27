@@ -12,8 +12,16 @@ from . import transcript as tmod
 
 
 def _print_json(data: object) -> None:
-    json.dump(data, sys.stdout, ensure_ascii=False, indent=2)
-    sys.stdout.write("\n")
+    # Agents read this as UTF-8. The Windows console default (cp1252) can't encode
+    # characters like "♪" or "Д", which crashed mid-output and left broken JSON.
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    buf = getattr(sys.stdout, "buffer", None)
+    if buf is not None:
+        sys.stdout.flush()
+        buf.write(text.encode("utf-8"))
+        buf.flush()
+    else:
+        sys.stdout.write(text)
 
 
 def cmd_fetch(args: argparse.Namespace) -> int:
@@ -56,6 +64,12 @@ def cmd_decks(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_open(args: argparse.Namespace) -> int:
+    result = S.open_deck(args.slug)
+    _print_json(result)
+    return 0 if result.get("ok") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="podcast-flashcards", add_help=False)
     sub = p.add_subparsers(dest="command", required=True)
@@ -71,6 +85,8 @@ def build_parser() -> argparse.ArgumentParser:
     save.add_argument("deck", help="Path to deck.json")
 
     sub.add_parser("decks", help="List saved decks (JSON)")
+    opn = sub.add_parser("open", help="Open library index or a deck in the browser")
+    opn.add_argument("slug", nargs="?", default=None, help="Deck slug (omit for library index)")
     return p
 
 
@@ -85,5 +101,7 @@ def main(argv: list[str]) -> int:
         return cmd_save(args)
     if args.command == "decks":
         return cmd_decks(args)
+    if args.command == "open":
+        return cmd_open(args)
     parser.error(f"unknown command {args.command!r}")
     return 2

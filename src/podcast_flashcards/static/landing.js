@@ -8,7 +8,7 @@
     const b = card.querySelector(".reveal");
     a.hidden = !open;
     b.setAttribute("aria-expanded", open ? "true" : "false");
-    b.innerHTML = open ? 'Hide answer <span aria-hidden="true">↑</span>' : 'Show answer <span aria-hidden="true">↓</span>';
+    b.innerHTML = open ? 'Show less <span aria-hidden="true">↑</span>' : 'Tell me more <span aria-hidden="true">↓</span>';
   }
   cards.forEach((card) => {
     card.addEventListener("click", (e) => {

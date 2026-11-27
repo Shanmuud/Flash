@@ -16,6 +16,18 @@ GUIDELINES = """\
 You are turning a video's transcript into a short deck. The video decides what the deck is:
 find its best ideas and leave the rest. Readers never asked for a summary.
 
+## Step 0. Fit gate (do this before any cards)
+
+`fetch_video` returns `fit`: `{verdict, reasons, category}`. Copy that object into `deck.fit` when you save.
+
+- **`skip`:** Do **not** write cards. Tell the user in one line why (e.g. "This is a gameplay video, so there's little to keep as cards."). Offer: they can say **"make it anyway"** — then set `deck.fit.override` to `true` and continue.
+- **`doubtful`:** Keep only real ideas; a small deck or **zero cards** is fine — say so plainly if the video has nothing worth keeping.
+- **`good`:** Proceed normally.
+
+If captions are not in the profile language, still write cards in the profile language; note the caption language from `fit` or `captions.lang`.
+
+Never use exam/test-yourself tone. Never put the word **answer** on a card front.
+
 ## Step 1. Read everything first, then decide what this video teaches
 
 Read all the sections before writing a card. Then answer, for yourself:
@@ -65,9 +77,17 @@ argument made here") without attaching a person.
 
 ## Step 3. Write the card
 
-- **Front (`q`): a short prompt** that asks for the mechanism or the reason: "Why does...",
-  "How can...", "Trace...", "What breaks if...". One question. It is the hook, so make the
-  reader want the answer, and never give it away.
+Set **`format`** on each card (default `question`). Mix roughly **50% question**, **25% fact**, **25% lesson** when the video allows it.
+
+- **`question`:** `q` is one short **question** ending with `?` — why/how/what breaks.
+- **`fact`:** `q` is a surprising **statement** (no `?`); `a` explains why it matters.
+  - Good: "An EUV machine fires 50,000 tin droplets a second."
+  - Bad: "How many droplets does EUV use?" (that's a question card)
+- **`lesson`:** `q` is a takeaway **headline** (no `?`); `a` is the evidence.
+  - Good: "Shrinking stopped being enough, so transistors went 3D."
+  - Bad: "Why did transistors go 3D?" with the same back (pick one format)
+
+- **Front (`q`):** the hook for that format. Never use the word **answer** on the front.
 - **Back (`a`): short.** At most two tight sentences or three bullets, about **45 words**.
   Give the mechanism and the number that carries it, nothing more. Good back: "EUV prints with
   **13.5 nm** light, far shorter than earlier tools, so one exposure draws finer features without
@@ -118,6 +138,7 @@ argument made here") without attaching a person.
   talks may finish at **5–15** cards; a short deck is fine. Within a topic, keep only **2–5 strong cards**; never pad.
 - Within a topic, order cards so each builds on the last.
 - Set `t_s` only where the `[mm:ss]` markers show it.
+- Optional **`notes`** per section: 1–4 short markdown bullets (≤ 40 words each) that frame the topic; not card text.
 - `title`: "<Short subject>: <what it explains>". Don't use the video's clickbait or people's names.
 - List what you left out in a top-level `"skipped": [{{"title", "start_s", "reason"}}]`.
 - Optional `further_reading`: `[{{"title", "url"}}]` for papers or articles worth opening after the deck.
@@ -160,10 +181,13 @@ Call `save_deck` with one JSON object:
   "title": "<Short subject>: <what it explains>",
   "video": <the video object from fetch_video, unchanged>,
   "profile_used": "{profile_name}",
+  "fit": <the fit object from fetch_video, plus "override": true only if the user insisted>,
   "sections": [
     {{"title": "<topic title>", "start_s": <where the topic starts, seconds>,
+      "notes": ["<optional section note>"],
       "cards": [
-        {{"id": "<short-unique-id, e.g. flow-1>", "q": "<short why/how prompt>", "a": "<explanation>",
+        {{"id": "<short-unique-id, e.g. flow-1>", "format": "question|fact|lesson",
+          "q": "<front for that format>", "a": "<explanation>",
           "kind": "{kinds}", "t_s": <optional seconds>, "quote": "<optional verbatim line>",
           "image": {{"url", "alt", "credit", "license", "source_page"}},
           "figure": <optional step diagram>,

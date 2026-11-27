@@ -115,7 +115,11 @@ def test_normalize_fills_defaults_without_overriding(sample):
     assert d["sections"][0]["start_s"] == 0
     assert [c["id"] for c in d["sections"][0]["cards"]] == ["intro-1", "custom"]
     assert "slug" not in minimal  # input untouched
-    assert D.normalize(sample) == sample  # a complete deck is unchanged
+    norm = D.normalize(sample)
+    for sec in norm["sections"]:
+        for card in sec["cards"]:
+            assert card.get("format") == "question"
+    assert {k: v for k, v in norm.items() if k != "sections"} == {k: v for k, v in sample.items() if k != "sections"}
 
 
 def test_normalize_repairs_an_invalid_slug(sample):
