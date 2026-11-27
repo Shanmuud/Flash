@@ -644,7 +644,10 @@
     window.addEventListener("scroll", placeTour, { passive: true });
     const againBtn = $("tour-again");
     if (againBtn) againBtn.addEventListener("click", () => { setView("cards", true); showStep(0); });
-    if (!local.get(TOUR_KEY) && location.hash !== "#review") setTimeout(() => showStep(0), 500);
+    // First visit, or any visit to ...index.html#tour (handy for showing someone around).
+    const wantTour = location.hash === "#tour";
+    if (wantTour) history.replaceState(null, "", location.pathname + location.search);
+    if (wantTour || (!local.get(TOUR_KEY) && location.hash !== "#review")) setTimeout(() => { setView("cards", false); showStep(0); }, 500);
   } else if ($("tour-again")) { $("tour-again").hidden = true; }
 
   // ------------------------------------------------------ keyboard
