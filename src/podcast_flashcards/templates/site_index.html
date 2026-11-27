@@ -3,38 +3,147 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Podcast flashcards</title>
-  <link rel="stylesheet" href="{{ static_prefix }}/book.css">
-  <link rel="stylesheet" href="{{ static_prefix }}/style.css">
+  <title>flash: keep the ideas from any talk</title>
+  <meta name="description" content="Give your AI agent a YouTube link. It turns the talk's best ideas into short why-and-how cards, each backed by the speaker's own words, then drills them before you forget.">
+  <link rel="stylesheet" href="{{ static_prefix }}/landing.css">
 </head>
-<body class="library-page site-gallery">
-<header class="masthead">
-  <p class="kicker caps"><span>Podcast flashcards</span><span aria-hidden="true">·</span><span>{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }}</span>
-    <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
-  <h1>Flashcard decks</h1>
-  <p class="summary">Long-form talks turned into spaced-repetition cards — mechanisms, not summaries.
-    <a href="install/index.html">Make your own</a>.</p>
+<body class="landing">
+<header class="nav">
+  <a class="wordmark" href="index.html">flash</a>
+  <nav aria-label="Sections">
+    <a href="#how">How it works</a>
+    <a href="#install">Install</a>
+    <a href="#decks">Decks</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">Theme</button>
+  </nav>
 </header>
-<main class="page">
-  {% if not decks %}
-  <p class="empty">No decks published yet.</p>
-  {% else %}
-  <ol class="library site-rows">
-    {% for d in decks %}
-    <li>
-      <a href="{{ d.href }}" title="{{ d.full_title }}">
-        <div class="lib-body">
-          <p class="meta caps">{{ d.date_label }} · {{ d.cards }} card{{ "" if d.cards == 1 else "s" }}</p>
-          <span class="lib-title">{{ d.title }}</span>
-          {% if d.subtitle %}<p class="subtitle">{{ d.subtitle }}</p>{% endif %}
-          {% if d.topics_line %}<p class="topics">{{ d.topics_line }}</p>{% endif %}
-        </div>
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
-  {% endif %}
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">For podcasts, lectures and talks on YouTube</p>
+      <h1>Watch a talk once.<br>Keep the ideas.</h1>
+      <p class="lede">Paste a YouTube link into Claude Code, Cursor or Codex. You get the talk's best ideas as short <em>why</em> and <em>how</em> cards, each one backed by the speaker's own words and a timestamp. Then flash quizzes you right before you'd forget.</p>
+      <p class="ctas">
+        <a class="btn primary" href="#install">Add it to your agent</a>
+        <a class="btn" href="#decks">Browse decks</a>
+      </p>
+      <p class="fine">Free and open source. No API key: your own agent writes the cards.</p>
+    </div>
+
+    {% if samples %}
+    <div class="demo" aria-label="Example cards">
+      <div class="stack" id="stack">
+        {% for c in samples %}
+        <article class="flip{% if loop.first %} current{% endif %}" data-i="{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
+          <p class="card-src"><a href="{{ c.deck_href }}">{{ c.deck_title }}</a>{% if c.ts %} · <a href="{{ c.video_at }}" rel="noopener">{{ c.ts }}</a>{% endif %}</p>
+          <p class="card-q">{{ c.q }}</p>
+          <button type="button" class="reveal" aria-expanded="false">Show answer <span aria-hidden="true">↓</span></button>
+          <div class="card-a" hidden>
+            <div class="card-a-body">{{ c.a_html }}</div>
+            {% if c.img %}
+            <figure class="card-img">
+              <img src="{{ c.img }}" alt="{{ c.img_alt }}" loading="lazy">
+              <figcaption>{{ c.credit }} · <a href="{{ c.source_page }}" rel="noopener">{{ c.license }}</a></figcaption>
+            </figure>
+            {% endif %}
+            {% if c.quote %}<blockquote>“{{ c.quote }}”</blockquote>{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% if samples|length > 1 %}
+      <div class="stack-nav">
+        <span id="stack-pos">1 / {{ samples|length }}</span>
+        <button type="button" class="btn small" id="stack-next">Next card →</button>
+      </div>
+      {% endif %}
+      <p class="demo-note">Real cards from the decks below. Click to flip.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="how" id="how">
+    <h2>From a link to a deck in about three minutes</h2>
+    <div class="how-grid">
+      <div class="term" role="img" aria-label="An agent session making a deck">
+        <div class="term-bar"><span></span><span></span><span></span><b>your agent</b></div>
+        <pre><span class="you">you ›</span> make flashcards from youtu.be/frYSOKvNiiE
+
+<span class="ok">✓</span> fetched transcript   <span class="dim">69 min · 17 chapters</span>
+<span class="ok">✓</span> read card rules      <span class="dim">your level, ideas only</span>
+<span class="ok">✓</span> wrote 46 cards       <span class="dim">9 topics · 5 diagrams</span>
+<span class="ok">✓</span> checked every quote  <span class="dim">word for word</span>
+<span class="ok">✓</span> saved                <span class="dim">page · Anki · Markdown</span>
+
+<span class="you">→</span> open ~/.podcast-flashcards/decks/…/index.html</pre>
+      </div>
+      <ol class="steps">
+        <li><b>Fetch.</b> flash pulls the video's captions and chapters with yt-dlp.</li>
+        <li><b>Write.</b> Your agent picks the ideas worth keeping, following flash's card rules and your profile. Small talk, sponsor reads and advice get skipped.</li>
+        <li><b>Check.</b> flash checks every quote against the transcript, flags vague or overlong cards, and builds the deck page.</li>
+      </ol>
+    </div>
+
+    <div class="why">
+      <div><h3>Ideas, not summaries</h3><p>Each card asks <em>why</em> or <em>how</em>, with one question and a short answer. Diagrams come from Wikimedia and open papers, with credit.</p></div>
+      <div><h3>Every answer has a receipt</h3><p>A word-for-word quote and a link to the exact moment in the video, so you can check it.</p></div>
+      <div><h3>Review that sticks</h3><p>Built-in spaced review in the browser, plus an Anki deck and Markdown for your notes.</p></div>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <h2>Add it to your agent</h2>
+    <p class="sub">flash is an MCP server. It runs with <code>uvx</code>, which is like <code>npx</code> for Python, so there's nothing to install beyond <a href="https://docs.astral.sh/uv/" rel="noopener">uv</a>.</p>
+    {% if repo_unpublished %}
+    <p class="warn"><b>Coming soon.</b> The public GitHub repo isn't live yet. Until it is, these commands use a local checkout.</p>
+    {% endif %}
+    <div class="tabs" role="tablist" aria-label="Agent">
+      <button type="button" role="tab" aria-selected="true" aria-controls="tab-claude" id="t-claude">Claude Code</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-cursor" id="t-cursor">Cursor</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="tab-codex" id="t-codex">Codex</button>
+    </div>
+    <div class="panel" role="tabpanel" id="tab-claude" aria-labelledby="t-claude">
+      <p>Run this in your terminal:</p>
+      <div class="snip"><pre id="s-claude">{{ snippets.claude }}</pre><button type="button" class="copy" data-copy-target="s-claude">Copy</button></div>
+    </div>
+    <div class="panel" role="tabpanel" id="tab-cursor" aria-labelledby="t-cursor" hidden>
+      {% if not repo_unpublished %}<p><a class="btn primary" href="{{ deeplink }}">Add to Cursor</a> or paste this into <code>~/.cursor/mcp.json</code>:</p>
+      {% else %}<p>Paste this into <code>~/.cursor/mcp.json</code>. Cursor asks you to approve the server the first time, so choose <b>Approve</b>.</p>{% endif %}
+      <div class="snip"><pre id="s-cursor">{{ snippets.cursor_json }}</pre><button type="button" class="copy" data-copy-target="s-cursor">Copy</button></div>
+    </div>
+    <div class="panel" role="tabpanel" id="tab-codex" aria-labelledby="t-codex" hidden>
+      <p>Add this to <code>~/.codex/config.toml</code>:</p>
+      <div class="snip"><pre id="s-codex">{{ snippets.codex }}</pre><button type="button" class="copy" data-copy-target="s-codex">Copy</button></div>
+    </div>
+    <p class="then">Then say <code>make flashcards from &lt;youtube link&gt;</code>. <a href="install/index.html">Full setup guide →</a></p>
+  </section>
+
+  <section class="decks" id="decks">
+    <h2>Decks made with flash</h2>
+    {% if not decks %}
+    <p class="sub">No decks published yet.</p>
+    {% else %}
+    <ul class="deck-grid">
+      {% for d in decks %}
+      <li>
+        <a href="{{ d.href }}" title="{{ d.full_title }}">
+          {% if d.thumb %}<img class="thumb" src="{{ d.thumb }}" alt="" loading="lazy">{% endif %}
+          <span class="deck-meta">{{ d.cards }} cards{% if d.channel %} · {{ d.channel }}{% endif %}</span>
+          <span class="deck-title">{{ d.title }}</span>
+          {% if d.subtitle %}<span class="deck-sub">{{ d.subtitle }}</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
 </main>
+
+<footer class="foot">
+  <p>flash · the reading format is inspired by <a href="https://flashcards.dwarkesh.com/" rel="noopener">Dwarkesh Patel's flashcards</a>; not affiliated.</p>
+</footer>
 <script defer src="{{ static_prefix }}/theme.js"></script>
+<script defer src="{{ static_prefix }}/landing.js"></script>
 </body>
 </html>

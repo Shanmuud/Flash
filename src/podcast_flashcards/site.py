@@ -69,6 +69,33 @@ def _ensure_exports(deck: dict, deck_src: Path, out: Path) -> None:
         export_md(deck, out / "flashcards.md")
 
 
+def _sample_card(data: dict, slug: str, deck_title: str) -> dict | None:
+    """One showcase card per deck for the landing page: prefer a card with a local image."""
+    from .render import short_ts, youtube_at
+
+    cards = [c for s in data.get("sections") or [] for c in s.get("cards") or []]
+    if not cards:
+        return None
+    pick = next((c for c in cards if (c.get("image") or {}).get("local")), cards[0])
+    img = pick.get("image") or {}
+    url = (data.get("video") or {}).get("url") or ""
+    t = pick.get("t_s")
+    return {
+        "q": pick.get("q", ""),
+        "a": pick.get("a", ""),
+        "quote": pick.get("quote", ""),
+        "ts": short_ts(t) if isinstance(t, (int, float)) else "",
+        "video_at": youtube_at(url, t) if url else "",
+        "deck_title": deck_title,
+        "deck_href": f"{slug}/index.html",
+        "img": f"{slug}/{img['local']}" if img.get("local") else "",
+        "img_alt": img.get("alt", ""),
+        "credit": img.get("credit", ""),
+        "license": img.get("license", ""),
+        "source_page": img.get("source_page", ""),
+    }
+
+
 def build_site(
     out_dir: str | Path,
     library: str | Path | None = None,
@@ -95,6 +122,7 @@ def build_site(
     _ensure_katex_in_static(shared_static)
 
     decks_meta = []
+    sample_pool: list = []
     for deck_src, data in _iter_decks(lib, only_slugs):
         slug = str(data.get("slug") or deck_src.name)
         dest = out / slug
@@ -121,10 +149,14 @@ def build_site(
             "cards": deckmod.count_cards(data),
             "topics": topics,
             "topics_line": " · ".join(topics[:4]) + ("…" if len(topics) > 4 else ""),
+            "thumb": (data.get("video") or {}).get("thumbnail") or "",
+            "channel": (data.get("video") or {}).get("channel") or "",
         })
+        sample_pool.append(_sample_card(data, slug, title))
 
     decks_meta.sort(key=lambda d: (d["created"], d["slug"]), reverse=True)
-    render_site_index(out, decks_meta)
+    samples = [c for c in sample_pool if c and c.get("img")] + [c for c in sample_pool if c and not c.get("img")]
+    render_site_index(out, decks_meta, samples[:3], GITHUB_REPO, GITHUB_REVISION)
     render_install(out / "install", GITHUB_REPO, GITHUB_REVISION)
     return out
 

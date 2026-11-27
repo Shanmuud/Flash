@@ -114,3 +114,7 @@ def test_extract_info_retries_on_429(monkeypatch):
     assert calls["n"] == 3
     assert info["id"] == "x"
     assert "Hi" in vtt
+
+def test_budget_floor_for_short_dense_videos():
+    assert deck_card_budget(612) == 8  # 10-minute explainer keeps a real deck
+    assert deck_card_budget(376) == 5  # 6-minute clip stays small

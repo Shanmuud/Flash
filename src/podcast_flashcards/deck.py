@@ -285,7 +285,9 @@ def deck_card_budget(duration_s: int) -> int:
     d = max(0, int(duration_s or 0))
     if d == 0:
         return DECK_CARD_CAP
-    return min(DECK_CARD_CAP, max(5, round((d / 1800) * _CARDS_PER_30MIN_BUDGET)))
+    # Short dense explainers (8+ min) still deserve a real deck; very short clips stay small.
+    floor = 8 if d >= 480 else 5
+    return min(DECK_CARD_CAP, max(floor, round((d / 1800) * _CARDS_PER_30MIN_BUDGET)))
 
 
 def section_title_looks_like_raw_chapter(title: str) -> bool:

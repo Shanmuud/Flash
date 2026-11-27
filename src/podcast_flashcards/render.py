@@ -492,12 +492,26 @@ def render_index(library_dir) -> Path:
     return dest
 
 
-def render_site_index(out_dir: Path, decks: list[dict]) -> Path:
-    """Gallery page for the public static site."""
+def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[dict]] = None,
+                      github_repo: str = "", revision: str = "main") -> Path:
+    """Landing page for the public static site: pitch, live sample cards, install, deck grid."""
+    from .install_snippets import cursor_deeplink, mcp_snippets, repo_is_unpublished
+
     out = Path(out_dir)
+    unpublished = repo_is_unpublished(github_repo) if github_repo else True
+    snippets = mcp_snippets(github_repo or "OWNER/podcast-flashcards", revision)
+    if unpublished:
+        local = "/path/to/podcast-flashcards"
+        git_from = f"git+https://github.com/{github_repo or 'OWNER/podcast-flashcards'}.git@{revision}"
+        snippets = {k: v.replace(git_from, local) for k, v in snippets.items()}
+    deeplink = cursor_deeplink(json.loads(snippets["cursor_json"]))
     html = _env().get_template("site_index.html").render(
         decks=decks,
         n_decks=len(decks),
+        samples=[dict(c, a_html=md(c.get("a", ""))) for c in (samples or [])],
+        snippets=snippets,
+        deeplink=deeplink,
+        repo_unpublished=unpublished,
         static_prefix="static",
     )
     dest = out / "index.html"

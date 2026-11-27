@@ -6,3 +6,4 @@ dist/
 .e2e-home/
 .e2e-run*
 site/dist/
+site/dist-staging/
