@@ -1,6 +1,6 @@
 # Copy into ~/.codex/config.toml or the trusted project's .codex/config.toml.
 # Replace OWNER and REVISION with the published repository before distributing.
-# For local dev, set args to ["--from", "C:/Users/Rishi Kanth/podcast-flashcards", "podcast-flashcards"]
+# For local dev, use integrations/codex/config.local.toml (--refresh --from your checkout).
 # and remove the env table to use the default home.
 
 [mcp_servers.podcast_flashcards]

@@ -15,6 +15,7 @@ from typing import Any
 
 ENV_HOME = "PODCAST_FLASHCARDS_HOME"
 ENV_COOKIES_BROWSER = "PODCAST_FLASHCARDS_COOKIES_BROWSER"
+ENV_COOKIES_FILE = "PODCAST_FLASHCARDS_COOKIES_FILE"
 
 DEFAULT_PROFILE: dict[str, Any] = {
     "name": "default",
@@ -110,10 +111,21 @@ def load_profile(home: str | os.PathLike | None = None) -> dict:
 
 def cookies_from_browser_name(home: str | os.PathLike | None = None) -> str:
     """Browser name for yt-dlp cookiesfrombrowser (env overrides profile)."""
+    if cookies_file_path(home):
+        return ""
     env = os.environ.get(ENV_COOKIES_BROWSER, "").strip()
     if env:
         return env
     val = load_profile(home).get("cookies_from_browser")
+    return str(val).strip() if val else ""
+
+
+def cookies_file_path(home: str | os.PathLike | None = None) -> str:
+    """Netscape cookies.txt for yt-dlp (env overrides profile)."""
+    env = os.environ.get(ENV_COOKIES_FILE, "").strip()
+    if env:
+        return env
+    val = load_profile(home).get("cookies_file")
     return str(val).strip() if val else ""
 
 

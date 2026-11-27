@@ -226,6 +226,27 @@ def validate(deck: Any) -> list[str]:
 _PERSONAL = re.compile(
     r"\b(grew up|childhood|born in|his journey|her journey|their journey|co-?founder|life story|"
     r"career advice|his wife|her husband|his father|his mother|her father|her mother)\b", re.I)
+_MECHANISM_MARKERS = re.compile(
+    r"\b(because|so that|which means|therefore|thus|incentive|mechanism|trade-?off|"
+    r"breaks|collapses|reward|punish|argues?|contrast|weakens|when\b)\b",
+    re.I,
+)
+# Narrative "so 22 troops" is not causal; "so that" / "so the group" is.
+_CAUSAL_SO = re.compile(r"\bso\b(?!\s*\*{0,2}\d)", re.I)
+_PAST_NARRATIVE = re.compile(
+    r"\b(returned|flew|dove|storm|valley|pilot|troops|rounded|counting|killed|landed|spilled)\b",
+    re.I,
+)
+
+
+def back_looks_like_pure_narrative(answer: str) -> bool:
+    """True when the back reads like story time without stating a mechanism."""
+    a = (answer or "").strip()
+    if not a or _MECHANISM_MARKERS.search(a) or _CAUSAL_SO.search(a):
+        return False
+    if not _PAST_NARRATIVE.search(a):
+        return False
+    return bool(re.search(r"\b\d+\b", a)) or len(a.split()) > 28
 _PROMPT = re.compile(
     r"^\W*(why|how|what|when|where|which|who|trace|explain|name|sketch|describe|give|compare|derive|"
     r"walk|list|predict|draw|show|state|define)\b", re.I)
@@ -335,6 +356,8 @@ def quality_warnings(deck: dict) -> list[str]:
          [cid(c) for c in cards if isinstance(c.get("image"), dict) and image_looks_like_brand_mark(c["image"])])
     flag("reads like someone's personal history; keep the idea, drop the person",
          [cid(c) for c in cards if _PERSONAL.search(words(c))])
+    flag("back looks like narrative only; state the mechanism the story illustrates",
+         [cid(c) for c in cards if back_looks_like_pure_narrative(c.get("a") or "")])
     if len(host) > 3:
         flag(f"names the host or channel ({host})", [cid(c) for c in cards if host.lower() in words(c).lower()])
     if n_sec > 9:

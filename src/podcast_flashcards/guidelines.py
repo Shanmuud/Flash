@@ -51,6 +51,11 @@ risk). A painful node story is often the best card in the deck.
 **mechanism** (cause, trade-off, or testable claim). Keep something like *oxytocin builds trust* only when
 the speaker explains **why** — not a slogan with no causal chain.
 
+**War stories and anecdotes:** allowed only if the **back** states the general mechanism the tale
+illustrates — not what happened. **Bad:** "The pilot dove through storms; **22** troops returned with zero
+casualties." **Good:** "Trust needs **sacrifice norms**; medals reward self-sacrifice while bonuses reward
+sacrificing others, which breaks cooperation."
+
 Always drop: personal history, founder journeys, biographies, careers, introductions, banter,
 jokes, sponsor reads, life advice, politics and off-topic opinion. Don't put hosts or guests
 in the cards.

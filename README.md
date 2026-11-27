@@ -37,7 +37,16 @@ git clone <repo> && cd podcast-flashcards
 uv venv && uv pip install -e ".[dev]"
 .venv/Scripts/python -m pytest      # Windows   (.venv/bin/python on macOS/Linux)
 ```
-For dev, use the `*.local.json` variants in `integrations/`; they point `uvx --from` at your checkout.
+For dev, use the `*.local.json` / `config.local.toml` variants in `integrations/`; they run
+`uvx --refresh --from <path-to-checkout> podcast-flashcards` so edits to the checkout are picked up
+(stale `uvx` caches were a common footgun).
+
+### YouTube cookies (especially Windows)
+
+`--cookies-from-browser` for Chrome/Edge often fails on Windows (DPAPI or a locked cookie DB).
+Prefer **Firefox** via `PODCAST_FLASHCARDS_COOKIES_BROWSER=firefox`, or export a Netscape-format
+`cookies.txt` and set `PODCAST_FLASHCARDS_COOKIES_FILE` (or `cookies_file` in `profile.json`).
+On macOS/Linux, browser cookies usually work as before.
 
 ## Use it
 

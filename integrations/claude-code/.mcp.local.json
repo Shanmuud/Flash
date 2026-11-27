@@ -3,6 +3,7 @@
     "podcast-flashcards": {
       "command": "uvx",
       "args": [
+        "--refresh",
         "--from",
         "C:/Users/Rishi Kanth/podcast-flashcards",
         "podcast-flashcards"

@@ -15,12 +15,14 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .deck import fmt_ts, slugify, youtube_id
-from .profile import cookies_from_browser_name
+from .profile import cookies_file_path, cookies_from_browser_name
 
 FETCH_FALLBACK_HINT = (
     "Pass transcript_text or subtitle_path (.vtt/.srt) to fetch_video, "
-    "set PODCAST_FLASHCARDS_COOKIES_BROWSER (or profile cookies_from_browser), or retry later."
+    "set PODCAST_FLASHCARDS_COOKIES_FILE or PODCAST_FLASHCARDS_COOKIES_BROWSER "
+    "(or profile cookies_file / cookies_from_browser), or retry later."
 )
+_RATE_LIMIT_BACKOFF_S = (5, 20, 60)
 
 CHUNK_S = 600          # section length when the video has no chapters
 PARAGRAPH_S = 60       # one [mm:ss] paragraph per ~minute of speech
@@ -263,6 +265,10 @@ def transcript_markdown(result: dict) -> str:
 
 def _ydl_opts() -> dict[str, Any]:
     opts: dict[str, Any] = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
+    cookie_file = cookies_file_path()
+    if cookie_file and Path(cookie_file).is_file():
+        opts["cookiefile"] = cookie_file
+        return opts
     browser = cookies_from_browser_name()
     if browser:
         opts["cookiesfrombrowser"] = (browser.split(":")[0],)
@@ -282,7 +288,8 @@ def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict
         raise TranscriptError("yt-dlp is not installed (pip install yt-dlp)") from e
 
     last_err: Exception | None = None
-    for attempt in range(3):
+    attempts = len(_RATE_LIMIT_BACKOFF_S) + 1
+    for attempt in range(attempts):
         try:
             with yt_dlp.YoutubeDL(_ydl_opts()) as ydl:
                 info = ydl.extract_info(url, download=False)
@@ -298,11 +305,16 @@ def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict
             raise
         except Exception as e:
             last_err = e
-            if _is_rate_limited(e) and attempt < 2:
-                time.sleep(2 ** attempt)
+            if _is_rate_limited(e) and attempt < len(_RATE_LIMIT_BACKOFF_S):
+                time.sleep(_RATE_LIMIT_BACKOFF_S[attempt])
                 continue
-            raise TranscriptError(f"yt-dlp failed: {e}. {FETCH_FALLBACK_HINT}") from e
-    raise TranscriptError(f"yt-dlp failed after retries: {last_err}. {FETCH_FALLBACK_HINT}") from last_err
+            raise TranscriptError(
+                f"yt-dlp failed: {e}. Wait a minute and call fetch_video again. {FETCH_FALLBACK_HINT}"
+            ) from e
+    raise TranscriptError(
+        f"yt-dlp failed after retries: {last_err}. Wait a minute and call fetch_video again. "
+        f"{FETCH_FALLBACK_HINT}"
+    ) from last_err
 
 
 def metadata_only(url: str) -> dict:
