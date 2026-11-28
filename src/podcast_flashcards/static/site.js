@@ -62,6 +62,34 @@
     });
   });
 
+  // ------------------------------------------------------------ the paper's deck preview
+  const pv = $(".pv");
+  if (pv) {
+    $$(".pv-row", pv).forEach((row) => row.addEventListener("click", () => {
+      const open = row.closest(".pv-card").classList.toggle("open");
+      row.setAttribute("aria-expanded", open ? "true" : "false");
+    }));
+    const ra = $(".pv-ra", pv), reveal = $(".pv-reveal", pv), grade = $(".pv-grade", pv);
+    if (reveal && ra && grade) {
+      reveal.addEventListener("click", () => { ra.hidden = false; reveal.hidden = true; grade.hidden = false; });
+      $$("button", grade).forEach((b) => b.addEventListener("click", () => { ra.hidden = true; grade.hidden = true; reveal.hidden = false; }));
+    }
+  }
+
+  // ------------------------------------------------------------ the paper's workflow: ticks, then the arrow
+  const tw = $(".term-win"), link = $(".flow-link");
+  if (tw && link && !reduce && "IntersectionObserver" in window) {
+    const ticks = $$(".tw-ticks li", tw);
+    document.body.classList.add("flow-anim");
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      ticks.forEach((li, i) => setTimeout(() => li.classList.add("on"), 300 + i * 450));
+      setTimeout(() => link.classList.add("on"), 300 + ticks.length * 450);
+    }, { threshold: 0.5 });
+    io.observe(tw);
+  }
+
   // ------------------------------------------------------------ hero card stack
   const stack = $("#stack");
   if (stack) {

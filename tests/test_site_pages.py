@@ -78,3 +78,17 @@ def test_install_page_has_a_no_agent_path(site):
     html = (out / "install" / "index.html").read_text(encoding="utf-8")
     assert "No agent" in html and " fetch &lt;youtube url&gt;" in html and " save deck.json" in html
     assert "OWNER" not in html
+
+
+def test_front_page_shows_the_workflow_terminal_then_the_real_deck(site):
+    out, deck = site
+    html = (out / "index.html").read_text(encoding="utf-8")
+    term, arrow, browser = html.index('class="term-win'), html.index('class="flow-link"'), html.index('class="pv flow-step"')
+    assert term < arrow < browser < html.index('<header class="nav"')
+    assert "claude plugin install flash@flash" in html and "make flashcards from" in html
+    assert f'decks/{deck["slug"]}/index.html' in html                      # the browser shows the deck's own path
+    first_q = deck["sections"][0]["cards"][0]["q"]
+    assert any(c["q"] in html for s in deck["sections"] for c in s["cards"]), first_q
+    for view in ("pv-deck", "pv-review", "pv-notes"):
+        assert f'id="{view}"' in html
+    assert "no account" not in html.lower() and "podcast in a week" not in html

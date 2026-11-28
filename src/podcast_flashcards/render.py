@@ -583,7 +583,7 @@ def _site_snippets(github_repo: str, revision: str) -> tuple[dict, str, bool]:
     return snippets, deeplink, unpublished
 
 
-_EMPTY_LANDING = {"demo": None, "showcase": [], "notes": None, "stack": []}
+_EMPTY_LANDING = {"demo": None, "showcase": [], "notes": None, "stack": [], "preview": None}
 
 
 def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[dict]] = None,

@@ -56,7 +56,7 @@ def build_landing_data(decks: list[tuple[str, Mapping[str, Any]]]) -> dict:
     """decks: [(slug, deck_dict)]. Returns {demo, showcase, notes, stack}."""
     decks = [(s, d) for s, d in decks if _cards(d)]
     if not decks:
-        return {"demo": None, "showcase": [], "notes": None, "stack": []}
+        return {"demo": None, "showcase": [], "notes": None, "stack": [], "preview": None}
 
     def variety(item):
         slug, d = item
@@ -121,4 +121,31 @@ def build_landing_data(decks: list[tuple[str, Mapping[str, Any]]]) -> dict:
         pick = next((c for c in _cards(d) if (c.get("image") or {}).get("local") and _short_card(c)), None)
         if pick and pick.get("q") not in {s["q"] for s in stack}:
             stack.append(_card_view(pick, slug, d))
-    return {"demo": demo, "showcase": showcase, "notes": notes, "stack": stack[:4]}
+    return {"demo": demo, "showcase": showcase, "notes": notes, "stack": stack[:4],
+            "preview": _preview(demo_slug, demo_deck, title, subtitle)}
+
+
+def _preview(slug: str, data: Mapping[str, Any], title: str, subtitle: str) -> dict | None:
+    """One topic of the demo deck, as the reader's deck page shows it: the paper's interface preview."""
+    def score(sec):
+        cards = [c for c in sec.get("cards") or [] if isinstance(c, dict)][:3]
+        return (len({_fmt(c) for c in cards}), sum(1 for c in cards if c.get("quote")), len(cards), bool(sec.get("notes")))
+    sections = [s for s in data.get("sections") or [] if s.get("cards")]
+    if not sections:
+        return None
+    sec = max(sections, key=score)
+    start = sec.get("start_s")
+    created = str(data.get("created") or "")
+    from .render import month_label
+    return {
+        "title": title,
+        "subtitle": subtitle,
+        "href": f"{slug}/index.html",
+        "slug": slug,
+        "meta": " · ".join(x for x in (month_label(created), f"{len(_cards(data))} cards") if x),
+        "n_cards": len(_cards(data)),
+        "section": str(sec.get("title") or ""),
+        "section_ts": short_ts(start) if isinstance(start, (int, float)) else "",
+        "notes": [md(str(n)) for n in sec.get("notes") or [] if isinstance(n, str) and n.strip()][:3],
+        "cards": [_card_view(c, slug, data) for c in (sec.get("cards") or [])[:3] if isinstance(c, dict)],
+    }
