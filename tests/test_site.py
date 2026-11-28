@@ -141,5 +141,5 @@ def test_assets_are_versioned_so_updates_are_never_stale(mini_library, tmp_path)
     out = build_site(tmp_path / "dist", mini_library)
     html = (out / "index.html").read_text(encoding="utf-8")
     v = asset_version()
-    assert f"landing.css?v={v}" in html and f"landing.js?v={v}" in html
+    assert f"site.css?v={v}" in html and f"site.js?v={v}" in html
     assert re.fullmatch(r"[0-9a-f]{10}", v)

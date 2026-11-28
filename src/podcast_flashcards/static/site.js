@@ -4,14 +4,6 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Arriving from the paper's "Enter" button: let the site rise into place.
-  try {
-    if (sessionStorage.getItem("flash:from-paper")) {
-      sessionStorage.removeItem("flash:from-paper");
-      document.body.classList.add("from-paper");
-    }
-  } catch (_) { /* storage blocked */ }
-
   // ------------------------------------------------------------ nav
   const nav = $("#nav");
   if (nav) {

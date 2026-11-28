@@ -1,0 +1,34 @@
+{% extends "site_home.html" %}
+{# The front page: one narrow column of newspaper, then the website starts right below it. #}
+{% block before_nav %}
+<article class="front" aria-labelledby="front-title">
+  <div class="sheet">
+    <header class="sheet-head">
+      <p class="sheet-ear"><span>a rishi.boo publication</span><span>free · no account · no api key</span></p>
+      <a class="sheet-mast" href="index.html" aria-label="flash, front page">flash</a>
+      <p class="sheet-motto">watch a talk once. keep the ideas.</p>
+      <p class="sheet-folio"><span>Vol. 1 · No. {{ n_decks }}</span><span id="folio-date">The learning edition</span><span>{{ total_cards }} cards in print</span></p>
+    </header>
+
+    <p class="sheet-kicker">The lead story</p>
+    <h1 class="sheet-title" id="front-title">Remember the talks you actually watch</h1>
+    <p class="sheet-dek">Paste a YouTube link into your AI agent. flash turns the podcast or lecture into a short deck of questions, surprising facts and lessons, each one backed by the speaker's own words.</p>
+    <p class="sheet-byline">By flash · special to this paper</p>
+
+    <div class="sheet-body">
+      <p>Most of a long podcast is gone a week later. Not because it was bad, but because nobody asked you about it again.</p>
+      <p>flash fixes the second part. Your agent reads the transcript, keeps the handful of ideas worth keeping, and writes them as cards: a question to think about, a fact worth repeating, or the lesson the talk was building to.</p>
+      <p>Every card carries a word-for-word quote and a link to the exact moment in the video. Then flash brings each card back right before you'd forget it: tomorrow, then in longer and longer gaps.</p>
+      <p>There's no account and no API key. flash runs inside Claude Code, Codex or Cursor, and your decks stay on your computer.</p>
+    </div>
+
+    <a class="sheet-more" href="#site">Continued below <span aria-hidden="true">↓</span></a>
+  </div>
+</article>
+<script>
+  (function () {
+    var el = document.getElementById("folio-date");
+    try { el.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }); } catch (e) {}
+  })();
+</script>
+{% endblock %}

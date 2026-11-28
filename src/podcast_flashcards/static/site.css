@@ -316,5 +316,38 @@ kbd { font-size: .78em; padding: .1em .45em; border: 1px solid var(--line-strong
 .foot-fine { font-size: .82rem; margin-top: 40px; }
 
 /* arriving from the paper: the site slides up into place */
-.from-paper main { animation: arrive .6s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes arrive { from { opacity: 0; transform: translateY(24px); } }
+
+/* ---------- the front page: one column of newspaper, then the site */
+.front { padding: clamp(20px, 6vw, 64px) 16px clamp(28px, 6vw, 56px); }
+.sheet {
+  max-width: 640px; margin: 0 auto; padding: clamp(22px, 5vw, 48px) clamp(20px, 5vw, 52px) 36px;
+  font-family: "EB Garamond", Georgia, serif; font-size: 1.16rem; line-height: 1.55; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.sheet-head { text-align: center; }
+.sheet-ear { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 14px;
+  font: 600 .66rem/1.3 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.sheet-mast { display: block; font: 400 clamp(4.2rem, 17vw, 7rem)/.9 "UnifrakturMaguntia", serif; color: var(--heading); text-decoration: none; }
+.sheet-mast:hover { color: var(--accent-strong); }
+.sheet-motto { margin: 10px 0 16px; font-style: italic; color: var(--muted); }
+.sheet-folio { display: flex; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; margin: 0;
+  padding: 7px 0; border-top: 3px solid var(--heading); border-bottom: 3px double var(--heading);
+  font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.sheet-kicker { margin: 28px 0 8px; text-align: center; font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
+.sheet-title { text-align: center; font-size: clamp(2rem, 6.4vw, 2.9rem); line-height: 1.05; text-wrap: balance; }
+.sheet-dek { margin: 14px 0 0; text-align: center; font-style: italic; font-size: 1.2rem; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
+.sheet-byline { margin: 18px 0 0; padding: 8px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
+  text-align: center; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; }
+.sheet-body { margin-top: 20px; }
+.sheet-body p { margin: 0 0 .85em; text-align: justify; hyphens: auto; }
+.sheet-body p:first-child::first-letter { float: left; margin: .06em .1em 0 0; font-size: 3.6em; line-height: .8; font-weight: 600; color: var(--accent-strong); }
+.sheet-more { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 26px auto 0; width: max-content;
+  font-style: italic; color: var(--muted); text-decoration: none; }
+.sheet-more span { font-style: normal; font-size: 1.3rem; color: var(--accent-strong); animation: nudge 2.2s ease-in-out infinite; }
+.sheet-more:hover { color: var(--heading); }
+@keyframes nudge { 50% { transform: translateY(5px); } }
+/* "#site" lands with the nav at the very top, the paper just above it. */
+.site-anchor { display: block; height: 0; scroll-margin-top: 0; }
+html:has(.site-anchor:target) { scroll-padding-top: 0; }
+@media (max-width: 560px) { .sheet-folio, .sheet-ear { justify-content: center; text-align: center; } }

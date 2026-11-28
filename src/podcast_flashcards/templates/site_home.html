@@ -8,11 +8,16 @@
   <div class="wrap hero-in">
     <div class="hero-copy">
       <p class="eyebrow">For Claude Code, Codex and Cursor</p>
+      {% if page == 'front' %}
+      <h2 class="hero-h">Here's what a deck feels like.</h2>
+      <p class="lede">These are real cards from decks on this site. Read the front, guess, then flip it. Every one is backed by the speaker's own words and comes back right before you'd forget it.</p>
+      {% else %}
       <h1>Remember the talks you actually watch.</h1>
       <p class="lede">Paste a YouTube link into your AI agent. flash turns the podcast or lecture into a short deck of questions, surprising facts and lessons. Every card is backed by the speaker's own words, and it comes back right before you'd forget it.</p>
+      {% endif %}
       <p class="hero-ctas">
-        <a class="btn btn-primary" href="../install/index.html">Add flash to your agent</a>
-        <a class="btn" href="../decks/index.html">Browse real decks</a>
+        <a class="btn btn-primary" href="{{ root }}install/index.html">Add flash to your agent</a>
+        <a class="btn" href="{{ root }}decks/index.html">Browse real decks</a>
       </p>
       <ul class="ticks-inline" aria-label="At a glance">
         <li>Free and open source</li><li>No API key</li><li>Decks stay on your computer</li>
@@ -63,7 +68,7 @@
             <li>Worth a deck <span>real ideas, not small talk</span></li>
             <li>Wrote {{ demo.n_cards if demo else 'the' }} cards{% if demo %} <span>{{ demo.counts.question }} questions · {{ demo.counts.fact }} facts · {{ demo.counts.lesson }} lessons</span>{% endif %}</li>
             <li>Checked every quote <span>word for word</span></li>
-            <li>Opened your deck{% if demo %} <a href="../{{ demo.href }}">{{ demo.title }}</a>{% endif %}</li>
+            <li>Opened your deck{% if demo %} <a href="{{ root }}{{ demo.href }}">{{ demo.title }}</a>{% endif %}</li>
           </ul>
         </div>
         {% if demo %}<figcaption class="muted">A real run on {{ demo.channel }}'s {{ demo.minutes }}-minute explainer.</figcaption>{% endif %}
@@ -134,12 +139,16 @@
   <div class="wrap">
     <div class="band-head">
       <div><p class="eyebrow">Real decks</p><h2>{{ n_decks }} decks · {{ total_cards }} cards</h2></div>
-      <a class="btn" href="../decks/index.html">All decks →</a>
+      <a class="btn" href="{{ root }}decks/index.html">All decks →</a>
     </div>
     <div class="deck-grid">
       {% for d in decks[:3] %}{{ m.deck_tile(d, root) }}{% endfor %}
     </div>
   </div>
+</section>
+{% else %}
+<section class="band band-alt" id="decks">
+  <div class="wrap"><p class="eyebrow">Real decks</p><p class="muted">No decks published yet.</p></div>
 </section>
 {% endif %}
 
@@ -153,7 +162,7 @@
     </div>
     <div class="cta-box">
       {{ m.install_tabs(snippets, deeplink, repo_unpublished, "h") }}
-      <p class="cta-more"><a href="../install/index.html">Full setup guide →</a></p>
+      <p class="cta-more"><a href="{{ root }}install/index.html">Full setup guide →</a></p>
     </div>
   </div>
 </section>
@@ -168,7 +177,7 @@
       <details><summary>Where do my decks and notes live?</summary><p>On your computer, in <code>~/.podcast-flashcards</code>. Notes, stars and review progress stay in your browser. Nothing is uploaded.</p></details>
       <details><summary>What if YouTube blocks the download?</summary><p>flash waits and retries. If YouTube still says no, it tells your agent how to carry on with a pasted transcript or a cookies file.</p></details>
     </div>
-    <p class="more-link"><a href="../guide/index.html#faq">More in the guide →</a></p>
+    <p class="more-link"><a href="{{ root }}guide/index.html#faq">More in the guide →</a></p>
   </div>
 </section>
 {% endblock %}

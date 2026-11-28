@@ -1,4 +1,4 @@
-"""The public site: today's paper at / as the onboarding, then a website at home/, decks/, guide/, install/."""
+"""The public site: one column of today's paper at /, the website right below it, then decks/, guide/, install/."""
 
 import json
 import re
@@ -39,21 +39,30 @@ def test_every_site_page_is_built_and_links_resolve(site):
             assert target.is_file() or (target / "index.html").is_file(), f"{page}: {href}"
 
 
-def test_paper_is_the_onboarding_and_leads_into_the_site(site):
+def test_front_page_is_the_paper_then_the_site_on_scroll(site):
     out, _ = site
-    html = (out / "index.html").read_text(encoding="utf-8")
-    assert 'location.replace("home/index.html"' in html          # returning readers skip the paper
-    assert 'indexOf("paper")' in html                             # ...unless they ask for it
-    assert html.count("data-enter") >= 3                          # nav, last page, floating pill
-    assert 'class="enter-pill"' in html and 'id="enter"' in html
+    f = out / "index.html"
+    html = f.read_text(encoding="utf-8")
+    paper, nav = html.index('class="sheet"'), html.index('<header class="nav"')
+    assert paper < nav < html.index('id="how"') < html.index('id="install"')   # paper first, site below
+    assert 'href="#site"' in html and 'id="site"' in html                  # "continued below" lands on the site
+    assert "location.replace" not in html and "data-enter" not in html     # no redirect, no fold
+    for href in _local_links(html):
+        target = (f.parent / href).resolve()
+        assert target.is_file() or (target / "index.html").is_file(), href
 
 
-def test_site_pages_mark_the_paper_read_and_link_back_to_it(site):
+def test_old_home_links_land_on_the_front_page(site):
     out, _ = site
-    for page in PAGES:
+    html = (out / "home" / "index.html").read_text(encoding="utf-8")
+    assert "../index.html#site" in html
+
+
+def test_site_pages_link_back_to_the_front_page(site):
+    out, _ = site
+    for page in PAGES[1:]:
         html = (out / page / "index.html").read_text(encoding="utf-8")
-        assert 'localStorage.setItem("flash:read-paper","1")' in html
-        assert "../index.html?paper" in html
+        assert 'href="../index.html#site"' in html and "?paper" not in html and "read-paper" not in html
 
 
 def test_decks_page_lists_every_deck_and_deck_pages_link_back_to_it(site):

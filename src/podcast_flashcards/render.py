@@ -588,23 +588,36 @@ _EMPTY_LANDING = {"demo": None, "showcase": [], "notes": None, "stack": []}
 
 def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[dict]] = None,
                       github_repo: str = "", revision: str = "main", landing: Optional[dict] = None) -> Path:
-    """Today's paper: the newspaper front page at the site root. First-time visitors read it as the
-    onboarding, then step into the site at home/. Returning visitors skip straight to home/."""
+    """The front page at the site root: one column of today's paper, and the website right below it."""
     out = Path(out_dir)
     snippets, deeplink, unpublished = _site_snippets(github_repo, revision)
-    html = _env().get_template("site_index.html").render(
+    html = _env().get_template("site_front.html").render(
+        page="front",
         decks=decks,
         n_decks=len(decks),
+        total_cards=sum(int(d.get("cards") or 0) for d in decks),
         samples=[dict(c, a_html=md(c.get("a", ""))) for c in (samples or [])],
         snippets=snippets,
         deeplink=deeplink,
         repo_unpublished=unpublished,
+        github_repo=github_repo,
+        github_revision=revision,
         landing=landing or _EMPTY_LANDING,
         static_prefix="static",
+        root="",
     )
     dest = out / "index.html"
     dest.write_text(html, encoding="utf-8")
     return dest
+
+
+_HOME_REDIRECT = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>flash</title>
+<meta http-equiv="refresh" content="0; url=../index.html#site">
+<link rel="canonical" href="../index.html">
+<script>location.replace("../index.html#site")</script></head>
+<body><p><a href="../index.html#site">flash has moved to the front page.</a></p></body></html>
+"""
 
 
 SITE_PAGES = ("home", "decks", "guide", "install")
@@ -619,6 +632,10 @@ def render_site_page(out_dir: Path, page: str, *, decks: Optional[list[dict]] = 
     snippets, deeplink, unpublished = _site_snippets(github_repo, revision)
     out = Path(out_dir) / page
     out.mkdir(parents=True, exist_ok=True)
+    if page == "home":  # the home page lives at the root now, under the paper; keep old links working
+        dest = out / "index.html"
+        dest.write_text(_HOME_REDIRECT, encoding="utf-8")
+        return dest
     html = _env().get_template(f"site_{page}.html").render(
         page=page,
         decks=decks,
