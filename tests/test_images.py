@@ -64,7 +64,7 @@ def test_materialize_downloads(tmp_path, monkeypatch):
     class Resp:
         headers = {"Content-Type": "image/svg+xml"}
 
-        def read(self):
+        def read(self, n=-1):
             return data
 
         def __enter__(self):

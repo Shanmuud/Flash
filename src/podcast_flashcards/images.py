@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, List, Mapping
 
 _IMAGE_KEYS = ("url", "alt", "credit", "license", "source_page")
+_LOCAL_RE = re.compile(r"^assets/[A-Za-z0-9_-]{1,80}\.(?:png|jpe?g|webp|gif|svg)$")
+_MAX_IMAGE_BYTES = 12_000_000
 _USER_AGENT = (
     "podcast-flashcards/0.1 (flashcard deck tool; "
     "https://www.mediawiki.org/wiki/API:Etiquette#The_user-agent_header)"
@@ -47,8 +49,12 @@ def validate_image(img: Any) -> List[str]:
     for key, limit in limits.items():
         if key in img and img[key] is not None and not _str(img[key], limit):
             errs.append(f"{key}: at most {limit} characters")
-    if "local" in img and img["local"] is not None and not isinstance(img["local"], str):
-        errs.append("local: must be a relative path string (set by save_deck)")
+    sp = img.get("source_page")
+    if isinstance(sp, str) and sp.strip() and not sp.strip().lower().startswith(("http://", "https://")):
+        errs.append("source_page: must start with http:// or https://")
+    if "local" in img and img["local"] is not None:
+        if not isinstance(img["local"], str) or (img["local"] and not _LOCAL_RE.match(img["local"])):
+            errs.append("local: set by save_deck, must look like assets/<name>.png")
     extra = set(img) - set(_IMAGE_KEYS) - {"local"}
     if extra:
         errs.append(f"unknown fields: {', '.join(sorted(extra))}")
@@ -135,8 +141,8 @@ def materialize_images(deck: dict, out_dir: Path) -> List[str]:
                     req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
                     try:
                         with urllib.request.urlopen(req, timeout=90) as resp:  # noqa: S310
-                            data = resp.read()
-                            if len(data) > 12_000_000:
+                            data = resp.read(_MAX_IMAGE_BYTES + 1)  # never buffer more than the cap
+                            if len(data) > _MAX_IMAGE_BYTES:
                                 raise ValueError("image larger than 12 MB")
                             ext = _guess_ext(url, resp.headers.get("Content-Type"))
                         break
@@ -184,7 +190,7 @@ def image_html(img: Any) -> str:
     alt = html.escape(str(img.get("alt") or ""), quote=True)
     cap = html.escape(credit_line(img))
     source = ""
-    if _str(img.get("source_page"), _MAX_SOURCE):
+    if _str(img.get("source_page"), _MAX_SOURCE) and str(img["source_page"]).strip().lower().startswith(("http://", "https://")):
         sp = html.escape(str(img["source_page"]), quote=True)
         source = f' <a class="img-src" href="{sp}" rel="noopener">source</a>'
     credit = f'<p class="img-credit">{cap}{source}</p>' if cap or source else ""

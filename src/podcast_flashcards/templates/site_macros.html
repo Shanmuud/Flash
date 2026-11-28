@@ -20,7 +20,7 @@
     {% if c.img %}<figure class="scard-img"><img src="{{ root }}{{ c.img }}" alt="{{ c.img_alt }}" loading="lazy"><figcaption>{{ c.credit }}{% if c.license %} · <a href="{{ c.source_page }}" rel="noopener">{{ c.license }}</a>{% endif %}</figcaption></figure>{% endif %}
     {% if c.quote %}<blockquote>“{{ c.quote }}”</blockquote>{% endif %}
   </details>
-  <p class="scard-src"><a href="{{ root }}{{ c.deck_href }}">{{ c.deck_title }}</a>{% if c.video_at %} · <a href="{{ c.video_at }}" rel="noopener">watch at {{ c.ts }}</a>{% endif %}</p>
+  <p class="scard-src"><a href="{{ root }}{{ c.deck_href }}">{{ c.deck_title }}</a>{% if c.video_at %} · <a href="{{ c.video_at | web_url }}" rel="noopener">watch at {{ c.ts }}</a>{% endif %}</p>
 </article>
 {%- endmacro %}
 

@@ -40,7 +40,7 @@ Render `fixtures/sample_deck.json` and the real UPI deck
 (`~/.podcast-flashcards/decks/if-upi-is-free-who-pays-for-it-phonepe-razorpay-npci-wtf-is/deck.json`). Screenshot both at 1280px and 390px, compare side by side with the reference PNGs, and iterate until it is hard to tell the style apart. Keep the existing render tests passing, and update them where the markup changes.
 
 ## v0.3 (2026-11-24): editorial field-guide redesign (supersedes the "Don't" list above)
-Rishi asked for an "amazing UI" after curated.design / layers.to / webdev.teknium.io. Dark-first (paper theme toggle, saved in `pf:theme`),
+The brief asked for an "amazing UI" after curated.design / layers.to / webdev.teknium.io. Dark-first (paper theme toggle, saved in `pf:theme`),
 Instrument Serif display + Inter text + JetBrains Mono labels, lime accent, ordered-dither canvas hero. Sticky toolbar: section nav,
 search (`/`), kind filter chips, Review pill, opened-progress. j/k/space/r keys. New per-deck `how.html`: the card-writing decision
 tree (from guidelines.py), per-card trace (`how.html#card=<id>`), kind split, and deck shape vs the profile's cards-per-section target.

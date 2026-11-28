@@ -21,7 +21,7 @@
         <span class="views" role="group" aria-label="View"><button type="button" class="label view-btn on" data-view="cards" aria-pressed="true">Cards</button><button type="button" class="label view-btn" data-view="notes" aria-pressed="false">Notes</button></span>
         <a class="label" href="flashcards.apkg" download>Anki deck</a>
         <a class="label" href="flashcards.md" download>Markdown</a>
-        {% if video.url %}<a class="label" href="{{ video.url }}" target="_blank" rel="noopener">Episode</a>{% endif %}
+        {% if video.url %}<a class="label" href="{{ video.url | web_url }}" target="_blank" rel="noopener">Episode</a>{% endif %}
       </p>
     </div>
   </header>
@@ -30,7 +30,7 @@
   <section class="section" id="s-{{ loop.index }}">
     <header class="section-head">
       <h2>{{ section.title }}</h2>
-      {% if section.watch_url %}<a class="ts" href="{{ section.watch_url }}" target="_blank" rel="noopener" title="Watch this part">{{ section.ts }}</a>{% endif %}
+      {% if section.watch_url %}<a class="ts" href="{{ section.watch_url | web_url }}" target="_blank" rel="noopener" title="Watch this part">{{ section.ts }}</a>{% endif %}
     </header>
     {% if section.notes %}
     <div class="sec-notes"><p class="label">Key ideas</p><ul>{% for n in section.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>
@@ -47,7 +47,7 @@
           <div class="a-body">{{ card.a_html }}</div>
           {{ card.figure }}
           <div class="card-tools">
-            {% if card.watch_url %}<a class="card-ts" href="{{ card.watch_url }}" target="_blank" rel="noopener">{{ card.ts }}</a>{% endif %}
+            {% if card.watch_url %}<a class="card-ts" href="{{ card.watch_url | web_url }}" target="_blank" rel="noopener">{{ card.ts }}</a>{% endif %}
             <button type="button" class="tool star" aria-pressed="false"><span aria-hidden="true">☆</span> star</button>
             <button type="button" class="tool note-btn">note</button>
             <button type="button" class="tool edit">edit</button>
@@ -65,7 +65,7 @@
     <h2 id="further-h" class="label">Further reading</h2>
     <ul class="further-list">
       {% for link in deck.further_reading %}
-      <li><a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.title }}</a></li>
+      <li><a href="{{ link.url | web_url }}" target="_blank" rel="noopener">{{ link.title }}</a></li>
       {% endfor %}
     </ul>
   </section>

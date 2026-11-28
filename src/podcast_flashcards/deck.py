@@ -47,6 +47,11 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
+def is_web_url(url) -> bool:
+    """True for http(s) links only: deck links are clickable, so javascript:, data: and file: never pass."""
+    return isinstance(url, str) and url.strip().lower().startswith(("http://", "https://"))
+
+
 # ------------------------------------------------------------------ helpers
 def slugify(text: str, max_len: int = 60) -> str:
     """'Eric Jang: Building AlphaGo!' -> 'eric-jang-building-alphago'."""
@@ -173,6 +178,10 @@ def validate(deck: Any) -> list[str]:
     else:
         if not _nonempty_str(video.get("url")):
             err("video.url: required, a non-empty string")
+        elif not is_web_url(video["url"]):
+            err("video.url: must start with http:// or https://")
+        if _nonempty_str(video.get("thumbnail")) and not is_web_url(video["thumbnail"]):
+            err("video.thumbnail: must start with http:// or https://")
         if not _nonempty_str(video.get("id")):
             err("video.id: required, a non-empty string")
         for key in ("channel", "thumbnail"):
@@ -509,6 +518,8 @@ def normalize(deck: dict, profile_name: str | None = None, today: str | None = N
         d["profile_used"] = profile_name
     video = d.get("video")
     if isinstance(video, dict):
+        if isinstance(video.get("url"), str) and YOUTUBE_ID_RE.match(video["url"].strip()):
+            video["url"] = f"https://www.youtube.com/watch?v={video['url'].strip()}"
         if not video.get("id") and isinstance(video.get("url"), str):
             vid = youtube_id(video["url"])
             if vid:

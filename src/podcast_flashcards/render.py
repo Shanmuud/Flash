@@ -75,6 +75,7 @@ def _env() -> Environment:
         lstrip_blocks=True,
     )
     env.globals["asset_v"] = asset_version()
+    env.filters["web_url"] = lambda u: u if isinstance(u, str) and u.strip().lower().startswith(("http://", "https://")) else "#"
     return env
 
 
