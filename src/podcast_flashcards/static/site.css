@@ -336,12 +336,12 @@ kbd { font-size: .78em; padding: .1em .45em; border: 1px solid var(--line-strong
 .sheet-kicker { margin: 28px 0 8px; text-align: center; font-size: .76rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
   text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
 .sheet-title { text-align: center; font-size: clamp(2rem, 6.4vw, 2.9rem); line-height: 1.05; text-wrap: balance; }
-.sheet-dek { margin: 14px 0 0; text-align: center; font-style: italic; font-size: 1.2rem; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
+.sheet-dek { margin: 14px 0 0; text-align: center; font-size: clamp(1.35rem, 4vw, 1.6rem); font-weight: 600; line-height: 1.25; color: var(--accent-strong); text-wrap: balance; }
 .sheet-byline { margin: 18px 0 0; padding: 8px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong);
   text-align: center; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; }
-.sheet-body { margin-top: 20px; }
-.sheet-body p { margin: 0 0 .85em; text-align: justify; hyphens: auto; }
-.sheet-body p:first-child::first-letter { float: left; margin: .06em .1em 0 0; font-size: 3.6em; line-height: .8; font-weight: 600; color: var(--accent-strong); }
+.sheet-body { margin-top: 26px; }
+.sheet-body p { margin: 0 0 .5em; text-align: center; font-size: clamp(1.55rem, 5vw, 2rem); font-weight: 700; line-height: 1.18; color: var(--heading); text-wrap: balance; }
+.sheet-fine { margin: 22px 0 0; text-align: center; font-style: italic; font-size: 1rem; color: var(--muted); }
 .sheet-more { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 26px auto 0; width: max-content;
   font-style: italic; color: var(--muted); text-decoration: none; }
 .sheet-more span { font-style: normal; font-size: 1.3rem; color: var(--accent-strong); animation: nudge 2.2s ease-in-out infinite; }
