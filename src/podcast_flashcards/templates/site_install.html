@@ -1,0 +1,46 @@
+{% extends "site_base.html" %}
+{% import "site_macros.html" as m %}
+{% block title %}Install · flash{% endblock %}
+{% block description %}Set up flash in Claude Code, Codex, Cursor or any agent in about a minute. Then paste a YouTube link.{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap narrow">
+    <p class="eyebrow">Install</p>
+    <h1>Set up flash</h1>
+    <p class="lede">Add flash to your agent once, then turn any YouTube talk into a deck by pasting the link.</p>
+  </div>
+</section>
+<section class="band band-tight">
+  <div class="wrap narrow">
+    <ol class="steps steps-row">
+      <li><span class="step-n">1</span><div><h3>Install uv</h3><p><strong>Before you start:</strong> install <a href="https://docs.astral.sh/uv/" rel="noopener">uv</a>. It runs flash. Works on macOS, Windows and Linux.</p></div></li>
+      <li><span class="step-n">2</span><div><h3>Add flash</h3><p>Pick your agent below and run the command.</p></div></li>
+      <li><span class="step-n">3</span><div><h3>Paste a link</h3><p>Say <code>make flashcards from &lt;youtube url&gt;</code> <button type="button" class="copy copy-inline" data-copy="make flashcards from ">Copy</button></p></div></li>
+    </ol>
+
+    {% if repo_unpublished %}
+    <p class="note-soon" role="status"><b>Not published yet.</b> The public GitHub repo isn't live, so these commands use a local checkout at <code>/path/to/podcast-flashcards</code>. Swap in your own path.</p>
+    {% endif %}
+
+    <div class="cta-box install-box">
+      {{ m.install_tabs(snippets, deeplink, repo_unpublished, "i") }}
+    </div>
+
+    <h2 class="h-sub">After you install</h2>
+    <div class="grid2">
+      <div class="tile"><h3>Make a deck</h3><p>Say <code>make flashcards from &lt;youtube link&gt;</code>. A few minutes later the deck opens in your browser.</p></div>
+      <div class="tile"><h3>Review in chat</h3><p>Say <code>quiz me on my flashcards</code> any time. Or open a deck and press <kbd>R</kbd>.</p></div>
+      <div class="tile"><h3>See your library</h3><p>Run <code>podcast-flashcards open</code>, or ask your agent to open your flashcards.</p></div>
+      <div class="tile"><h3>After an upgrade</h3><p>Run <code>podcast-flashcards refresh</code> once so older decks get the newest features.</p></div>
+    </div>
+
+    <h2 class="h-sub">If something goes wrong</h2>
+    <div class="faq">
+      <details><summary>Cursor says the server failed</summary><p>The first time, Cursor asks you to approve the server: choose <b>Approve</b>. It can show as failed for a few seconds while <code>uvx</code> downloads it; the tools work once it is running.</p></details>
+      <details><summary>Codex times out on first start</summary><p>The first <code>uvx</code> run downloads dependencies. The config above sets <code>startup_timeout_sec = 120</code>; keep it.</p></details>
+      <details><summary>YouTube blocks the transcript</summary><p>flash backs off and retries. If it still fails, paste the transcript into a file and ask for <code>--transcript-file</code>, or point it at a cookies file.</p></details>
+    </div>
+    {% if not repo_unpublished %}<p class="muted small">Package: github.com/{{ github_repo }} @ {{ github_revision }}</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

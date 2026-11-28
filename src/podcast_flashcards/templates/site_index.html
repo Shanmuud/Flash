@@ -12,6 +12,16 @@
   <link rel="preload" href="{{ static_prefix }}/fonts/eb-garamond-latin-143e88.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ static_prefix }}/fonts/unifrakturmaguntia-latin-df8993.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ static_prefix }}/landing.css?v={{ asset_v }}">
+  <script>
+    /* Today's paper is the onboarding. Once you've stepped into the site, / takes you straight there
+       (add ?paper to read the paper again). First visits unfold the paper. */
+    (function () {
+      var q = location.search.indexOf("paper") !== -1, seen = false;
+      try { seen = localStorage.getItem("flash:read-paper") === "1"; } catch (e) {}
+      if (seen && !q) { location.replace("home/index.html" + location.hash); return; }
+      if (!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) document.documentElement.classList.add("unfold");
+    })();
+  </script>
 </head>
 <body class="landing">
 <a class="skip" href="#main">Skip to content</a>
@@ -55,7 +65,8 @@
     <a href="#cards">The cards</a><span aria-hidden="true">·</span>
     <a href="#install" class="hot">Install</a><span aria-hidden="true">·</span>
     <a href="#decks">Decks</a><span aria-hidden="true">·</span>
-    <a href="#letters">Letters</a>
+    <a href="#letters">Letters</a><span aria-hidden="true">·</span>
+    <a href="home/index.html" class="hot" data-enter>Enter the site →</a>
   </nav>
   <p class="rot-line">new this week: <b>“did you know?” cards</b>, notes on every topic, and a paper that tells you when a video isn't worth it.</p>
 
@@ -283,12 +294,22 @@
     </div>
   </section>
 
+  <!-- ========================================================= THE LAST PAGE: into the site -->
+  <section class="turn" id="enter">
+    <p class="kicker">That's the paper</p>
+    <h2 class="turn-title">Now step inside.</h2>
+    <p class="turn-dek">The full site has every deck, the setup guide for your agent, and the guide to review, notes and shortcuts.</p>
+    <p class="ctas"><a class="btn primary" href="home/index.html" data-enter>Enter flash →</a>
+      <a class="btn" href="install/index.html" data-enter>Skip to install</a></p>
+  </section>
+
   <footer class="foot">
     <p class="foot-mast">flash</p>
     <p>Printed on <a href="https://rishi.boo" rel="noopener">rishi.boo</a> · MIT licensed · the reading format is inspired by <a href="https://flashcards.dwarkesh.com/" rel="noopener">Dwarkesh Patel's flashcards</a>, not affiliated.</p>
   </footer>
 </div>
 <script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
+<a class="enter-pill" href="home/index.html" data-enter>Enter the site <span aria-hidden="true">→</span></a>
 <script defer src="{{ static_prefix }}/landing.js?v={{ asset_v }}"></script>
 </body>
 </html>

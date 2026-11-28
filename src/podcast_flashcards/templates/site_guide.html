@@ -1,0 +1,89 @@
+{% extends "site_base.html" %}
+{% block title %}Guide · flash{% endblock %}
+{% block description %}How flash picks ideas, how review works, keyboard shortcuts, where your data lives, and the command line.{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Guide</p>
+    <h1>Everything flash does</h1>
+    <p class="lede">From the link you paste to the card that comes back three weeks later.</p>
+  </div>
+</section>
+
+<section class="band band-tight">
+  <div class="wrap guide">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-h">On this page</p>
+      <a href="#make">Making a deck</a>
+      <a href="#styles">Card styles</a>
+      <a href="#read">Reading a deck</a>
+      <a href="#review">Review</a>
+      <a href="#keys">Keyboard shortcuts</a>
+      <a href="#data">Your data</a>
+      <a href="#cli">Command line</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+
+    <div class="prose">
+      <h2 id="make">Making a deck</h2>
+      <p>Say <code>make flashcards from &lt;youtube link&gt;</code> to your agent. flash fetches the captions and chapters, then checks whether the video is worth a deck at all. Lectures, podcasts, interviews and explainers are; gameplay, music videos, vlogs and reactions usually aren't, and flash says so. Say <code>make it anyway</code> to override.</p>
+      <p>Your agent then writes the cards following flash's guidelines: how things work, why they happened, the numbers that matter. Small talk, sponsor reads and pep talks are cut. Deck size follows the talk's length, not a fixed quota.</p>
+      <p>Before saving, flash checks every quote word for word against the transcript and flags weak cards (two questions in one, answers that run long, a story that never states its lesson). The deck then opens in your browser.</p>
+
+      <h2 id="styles">Card styles</h2>
+      <dl class="defs">
+        <dt><span class="chip chip-question">Question</span></dt><dd>Something worth thinking about before you read the answer. Most cards are questions.</dd>
+        <dt><span class="chip chip-fact">Did you know?</span></dt><dd>A surprising fact or number worth repeating.</dd>
+        <dt><span class="chip chip-lesson">Lesson</span></dt><dd>The point the talk was building to, stated plainly.</dd>
+      </dl>
+      <p>Every card has a short back, the speaker's own words, and a link to that moment in the video. When a talk explains a process, cards can carry a step-through diagram or a freely licensed image.</p>
+
+      <h2 id="read">Reading a deck</h2>
+      <p>A deck is one web page grouped by topic. Tap a card to open it. Switch to <b>Notes</b> to read every idea at once, like a summary. Add your own note to any card; notes show up in the Notes view and in the Markdown export. A short tour runs the first time you open a deck.</p>
+      <p><b>How these cards were chosen</b> (at the foot of every deck) shows what was kept, what was skipped, and why.</p>
+
+      <h2 id="review">Review</h2>
+      <p>Press <kbd>R</kbd> on a deck to review what's due. Each card asks you to think first, then reveal. Mark <b>Got it</b> and the card comes back later and later: tomorrow, in 3 days, 8 days, then weeks. Mark <b>Remind me again</b> and it comes back sooner. New cards join the pile 20 a day so it never piles up.</p>
+      <div class="sched" aria-label="One card's schedule"><span class="on">today</span><span class="on">tmrw</span><span class="on">3 d</span><span>8 d</span><span>3 wk</span></div>
+      <p>Your library page shows how many cards are due across all decks. Prefer chat? Say <code>quiz me on my flashcards</code>.</p>
+
+      <h2 id="keys">Keyboard shortcuts</h2>
+      <dl class="keys">
+        <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next / previous card</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Open or close the card</dd>
+        <dt><kbd>n</kbd></dt><dd>Switch between Cards and Notes</dd>
+        <dt><kbd>/</kbd></dt><dd>Search</dd>
+        <dt><kbd>r</kbd></dt><dd>Start review</dd>
+        <dt><kbd>Space</kbd></dt><dd>Reveal (in review)</dd>
+        <dt><kbd>1</kbd> <kbd>2</kbd></dt><dd>Remind me again / Got it</dd>
+        <dt><kbd>u</kbd></dt><dd>Undo (in review)</dd>
+        <dt><kbd>?</kbd></dt><dd>Show shortcuts on any deck</dd>
+      </dl>
+
+      <h2 id="data">Your data</h2>
+      <p>Decks live on your computer in <code>~/.podcast-flashcards</code> (set <code>PODCAST_FLASHCARDS_HOME</code> to move it). Each deck folder holds the web page, an Anki file (<code>flashcards.apkg</code>) and a Markdown file. Notes, stars and review progress are kept in your browser. flash has no account and uploads nothing.</p>
+
+      <h2 id="cli">Command line</h2>
+      <p>The MCP tools are also a command line, for agents without MCP or for doing it by hand. Every command prints JSON.</p>
+      <dl class="keys cmds">
+        <dt><code>fetch &lt;url&gt;</code></dt><dd>Transcript and chapters. <code>--transcript-file</code> or <code>--subtitle</code> if YouTube won't give captions.</dd>
+        <dt><code>guidelines</code></dt><dd>The rules the agent follows when writing cards.</dd>
+        <dt><code>save &lt;deck.json&gt;</code></dt><dd>Check and save a deck, then render it.</dd>
+        <dt><code>decks</code></dt><dd>List your decks.</dd>
+        <dt><code>open [slug]</code></dt><dd>Open your library, or one deck.</dd>
+        <dt><code>refresh [slug]</code></dt><dd>Re-render decks after an upgrade.</dd>
+      </dl>
+
+      <h2 id="faq">FAQ</h2>
+      <div class="faq">
+        <details><summary>Does it cost anything?</summary><p>No. flash is free and open source. It never calls an AI model itself: your own agent writes the cards, on whatever plan you already have.</p></details>
+        <details><summary>Which videos work best?</summary><p>Podcasts, lectures, interviews and explainers on YouTube with captions. No captions? Paste a transcript or give a subtitle file.</p></details>
+        <details><summary>Can I use Anki?</summary><p>Yes. Every deck comes with an Anki file next to the web page.</p></details>
+        <details><summary>Can it write cards in my language?</summary><p>Yes. Say “set up my flashcard profile” once and pick a language. Cards are written in it even when the talk is in English.</p></details>
+        <details><summary>Why is my progress gone on another browser?</summary><p>Review progress, stars and notes are stored in the browser you used. Open decks in the same browser to keep them.</p></details>
+        <details><summary>Older decks look different</summary><p>Run <code>podcast-flashcards refresh</code> once after upgrading. It re-renders every deck with the newest page, keeping your cards.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

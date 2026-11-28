@@ -150,3 +150,27 @@
     el.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   } catch (_) { /* keep the fallback text */ }
 })();
+
+// ------------------------------------------------ into the site: fold the paper, remember it was read
+(function () {
+  "use strict";
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const paper = document.querySelector(".paper");
+  document.querySelectorAll("[data-enter]").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+      try { localStorage.setItem("flash:read-paper", "1"); sessionStorage.setItem("flash:from-paper", "1"); } catch (_) { /* blocked */ }
+      if (reduce || !paper) return;
+      e.preventDefault();
+      paper.classList.add("folding");
+      setTimeout(() => { location.href = a.href; }, 420);
+    });
+  });
+  // The floating "Enter" pill steps aside once the paper's own last page is on screen.
+  const pill = document.querySelector(".enter-pill"), turn = document.getElementById("enter");
+  if (pill && turn && "IntersectionObserver" in window) {
+    new IntersectionObserver((es) => pill.classList.toggle("hide", es[0].isIntersecting)).observe(turn);
+  }
+  // Coming back with the browser's back button must not leave a folded paper on screen.
+  window.addEventListener("pageshow", () => paper && paper.classList.remove("folding"));
+})();

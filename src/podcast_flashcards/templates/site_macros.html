@@ -1,0 +1,66 @@
+{% macro deck_tile(d, root) -%}
+<a class="deck" href="{{ root }}{{ d.href }}" title="{{ d.full_title }}">
+  <span class="deck-thumb">{% if d.thumb %}<img src="{{ d.thumb }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
+  <span class="deck-body">
+    <span class="deck-meta">{{ d.cards }} cards{% if d.channel %} · {{ d.channel }}{% endif %}</span>
+    <span class="deck-title">{{ d.title }}</span>
+    {% if d.subtitle %}<span class="deck-sub">{{ d.subtitle }}</span>{% endif %}
+    {% if d.topics_line %}<span class="deck-topics">{{ d.topics_line }}</span>{% endif %}
+  </span>
+</a>
+{%- endmacro %}
+
+{% macro style_card(c, root) -%}
+<article class="scard f-{{ c.format }}">
+  <span class="chip chip-{{ c.format }}">{{ c.label }}</span>
+  <h3 class="scard-q">{{ c.q }}</h3>
+  <details class="scard-more">
+    <summary>Read the back</summary>
+    <div class="scard-a">{{ c.a_html }}</div>
+    {% if c.img %}<figure class="scard-img"><img src="{{ root }}{{ c.img }}" alt="{{ c.img_alt }}" loading="lazy"><figcaption>{{ c.credit }}{% if c.license %} · <a href="{{ c.source_page }}" rel="noopener">{{ c.license }}</a>{% endif %}</figcaption></figure>{% endif %}
+    {% if c.quote %}<blockquote>“{{ c.quote }}”</blockquote>{% endif %}
+  </details>
+  <p class="scard-src"><a href="{{ root }}{{ c.deck_href }}">{{ c.deck_title }}</a>{% if c.video_at %} · <a href="{{ c.video_at }}" rel="noopener">watch at {{ c.ts }}</a>{% endif %}</p>
+</article>
+{%- endmacro %}
+
+{% macro snip(id, text, label="Copy") -%}
+<div class="snip"><pre id="{{ id }}">{{ text }}</pre><button type="button" class="copy" data-copy-target="{{ id }}">{{ label }}</button></div>
+{%- endmacro %}
+
+{% macro install_tabs(snippets, deeplink, repo_unpublished, prefix="i") -%}
+<div class="tabs" role="tablist" aria-label="Pick your agent">
+  <button type="button" role="tab" aria-selected="true" aria-controls="{{ prefix }}-claude" id="{{ prefix }}-t-claude">Claude Code</button>
+  <button type="button" role="tab" aria-selected="false" aria-controls="{{ prefix }}-codex" id="{{ prefix }}-t-codex" tabindex="-1">Codex</button>
+  <button type="button" role="tab" aria-selected="false" aria-controls="{{ prefix }}-cursor" id="{{ prefix }}-t-cursor" tabindex="-1">Cursor</button>
+  <button type="button" role="tab" aria-selected="false" aria-controls="{{ prefix }}-any" id="{{ prefix }}-t-any" tabindex="-1">Any agent</button>
+  <button type="button" role="tab" aria-selected="false" aria-controls="{{ prefix }}-cli" id="{{ prefix }}-t-cli" tabindex="-1">No agent</button>
+</div>
+<div class="panel" role="tabpanel" id="{{ prefix }}-claude" aria-labelledby="{{ prefix }}-t-claude">
+  <p>Install the plugin. You get the skill, the <code>/flashcards</code> command and the server in one go:</p>
+  {{ snip(prefix ~ "-s-claude-plugin", snippets.claude_plugin) }}
+  <p class="alt">Prefer just the server?</p>
+  {{ snip(prefix ~ "-s-claude", snippets.claude) }}
+</div>
+<div class="panel" role="tabpanel" id="{{ prefix }}-codex" aria-labelledby="{{ prefix }}-t-codex" hidden>
+  <p>Install the plugin. It adds the skill and the server, and shows up under Plugins:</p>
+  {{ snip(prefix ~ "-s-codex-plugin", snippets.codex_plugin) }}
+  <p class="alt">Prefer just the server? Add this to <code>~/.codex/config.toml</code>:</p>
+  {{ snip(prefix ~ "-s-codex", snippets.codex) }}
+</div>
+<div class="panel" role="tabpanel" id="{{ prefix }}-cursor" aria-labelledby="{{ prefix }}-t-cursor" hidden>
+  {% if not repo_unpublished %}<p><a class="btn btn-primary btn-sm" href="{{ deeplink }}">Add to Cursor</a> or paste this into <code>~/.cursor/mcp.json</code>:</p>
+  {% else %}<p>Paste this into <code>~/.cursor/mcp.json</code>:</p>{% endif %}
+  {{ snip(prefix ~ "-s-cursor", snippets.cursor_json) }}
+  <p class="alt">The first time, Cursor asks you to approve the server: choose <b>Approve</b>. It may show as failed for a few seconds while it starts.</p>
+</div>
+<div class="panel" role="tabpanel" id="{{ prefix }}-any" aria-labelledby="{{ prefix }}-t-any" hidden>
+  <p>Works in any agent that can run shell commands, with or without MCP:</p>
+  {{ snip(prefix ~ "-s-npx", snippets.npx_skills) }}
+  <p class="alt">This installs the flash skill. It uses the MCP tools when your agent has them, and otherwise runs <code>podcast-flashcards fetch</code>, <code>guidelines</code> and <code>save</code> through <code>uvx</code>.</p>
+</div>
+<div class="panel" role="tabpanel" id="{{ prefix }}-cli" aria-labelledby="{{ prefix }}-t-cli" hidden>
+  <p>No agent? The same tools run as a command line. Fetch the transcript, write the deck JSON yourself (see <code>CONTRACT.md</code>), then save and open it:</p>
+  {{ snip(prefix ~ "-s-cli", snippets.uvx_from_git ~ " fetch <youtube url>\n" ~ snippets.uvx_from_git ~ " save deck.json\n" ~ snippets.uvx_from_git ~ " open") }}
+</div>
+{%- endmacro %}

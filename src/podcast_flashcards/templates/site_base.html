@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-default-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}flash{% endblock %}</title>
+  <meta name="description" content="{% block description %}Paste a YouTube link into Claude Code, Codex or Cursor. flash turns the talk into a short deck of questions, facts and lessons, each backed by the speaker's own words, and brings them back before you forget.{% endblock %}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="Turn podcasts and lectures into a short deck you'll actually remember. Works inside the AI agent you already use.">
+  <meta name="theme-color" content="#0b1017">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233d8bfd'/%3E%3Cpath d='M12 7h10l-2 18H10z' fill='%23eef3f8'/%3E%3C/svg%3E">
+  <link rel="preload" href="{{ static_prefix }}/fonts/eb-garamond-latin-143e88.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ static_prefix }}/site.css?v={{ asset_v }}">
+  <script>try{localStorage.setItem("flash:read-paper","1")}catch(e){}</script>
+</head>
+<body class="site page-{{ page }}">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="{{ root }}home/index.html" aria-label="flash home">flash</a>
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <nav class="nav-links" id="nav-links" aria-label="Main">
+      <a href="{{ root }}home/index.html#how"{% if page == 'home' %} data-spy="how"{% endif %}>How it works</a>
+      <a href="{{ root }}decks/index.html"{% if page == 'decks' %} aria-current="page"{% endif %}>Decks</a>
+      <a href="{{ root }}guide/index.html"{% if page == 'guide' %} aria-current="page"{% endif %}>Guide</a>
+      <a href="{{ root }}index.html?paper" class="nav-paper" title="The flash newspaper: the one-page tour">Today's paper</a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" data-light="Light" data-dark="Dark">Theme</button>
+      <a class="btn btn-primary btn-sm" href="{{ root }}install/index.html"{% if page == 'install' %} aria-current="page"{% endif %}>Install</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <p class="brand">flash</p>
+      <p class="muted">Watch a talk once. Keep the ideas.</p>
+    </div>
+    <nav class="foot-cols" aria-label="Footer">
+      <div><p class="foot-h">Product</p>
+        <a href="{{ root }}home/index.html#how">How it works</a>
+        <a href="{{ root }}home/index.html#cards">Card styles</a>
+        <a href="{{ root }}decks/index.html">Decks</a>
+      </div>
+      <div><p class="foot-h">Use it</p>
+        <a href="{{ root }}install/index.html">Install</a>
+        <a href="{{ root }}guide/index.html">Guide</a>
+        <a href="{{ root }}guide/index.html#faq">FAQ</a>
+      </div>
+      <div><p class="foot-h">More</p>
+        <a href="{{ root }}index.html?paper">Today's paper</a>
+        <a href="https://rishi.boo" rel="noopener">rishi.boo</a>
+      </div>
+    </nav>
+  </div>
+  <p class="wrap foot-fine muted">MIT licensed. The reading format is inspired by <a href="https://flashcards.dwarkesh.com/" rel="noopener">Dwarkesh Patel's flashcards</a>; not affiliated.</p>
+</footer>
+<script defer src="{{ static_prefix }}/theme.js?v={{ asset_v }}"></script>
+<script defer src="{{ static_prefix }}/site.js?v={{ asset_v }}"></script>
+</body>
+</html>

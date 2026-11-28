@@ -12,7 +12,7 @@ from . import deck as deckmod
 from . import profile as profmod
 from .export_anki import export_anki
 from .export_md import export_md
-from .render import RenderOptions, _copy_static, _ensure_katex_in_static, render_deck, render_install, render_site_index
+from .render import SITE_PAGES, RenderOptions, _copy_static, _ensure_katex_in_static, render_deck, render_site_index, render_site_page
 from .site_config import GITHUB_REPO, GITHUB_REVISION
 
 _TRANSCRIPT_NAME = "transcript.md"
@@ -113,7 +113,7 @@ def build_site(
     render_opts = RenderOptions(
         site=True,
         static_prefix="../static",
-        library_href="../index.html",
+        library_href="../decks/index.html",
         copy_static=False,
         include_transcript_embed=False,
         show_transcript_download=False,
@@ -161,9 +161,11 @@ def build_site(
     samples = [c for c in sample_pool if c and c.get("img")] + [c for c in sample_pool if c and not c.get("img")]
     from .landing_data import build_landing_data
 
-    render_site_index(out, decks_meta, samples[:3], GITHUB_REPO, GITHUB_REVISION,
-                      landing=build_landing_data(raw_decks))
-    render_install(out / "install", GITHUB_REPO, GITHUB_REVISION)
+    landing = build_landing_data(raw_decks)
+    render_site_index(out, decks_meta, samples[:3], GITHUB_REPO, GITHUB_REVISION, landing=landing)
+    for page in SITE_PAGES:
+        render_site_page(out, page, decks=decks_meta, landing=landing,
+                         github_repo=GITHUB_REPO, revision=GITHUB_REVISION)
     return out
 
 

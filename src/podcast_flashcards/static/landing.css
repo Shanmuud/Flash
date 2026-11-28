@@ -321,3 +321,31 @@ blockquote { margin: 10px 0 0; padding-left: 10px; border-left: 2px solid var(--
 .due-bar p { margin: 0; }
 .due-bar b { color: var(--emph); }
 .library .foot { max-width: 1180px; margin: 0 auto; padding: 14px 28px 32px; }
+
+/* ---------- the paper as onboarding: it unfolds on a first visit and folds away into the site */
+html.unfold .paper { animation: paper-unfold .8s cubic-bezier(.2,.75,.25,1) both; transform-origin: 50% 0; }
+html.unfold .paper::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: linear-gradient(180deg, transparent 49.6%, rgba(0,0,0,.35) 50%, transparent 50.4%);
+  animation: crease-fade .9s ease-out both; }
+@keyframes paper-unfold {
+  0% { transform: perspective(1600px) rotateX(-62deg) scaleY(.55); opacity: 0; filter: blur(1px); }
+  60% { opacity: 1; }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+@keyframes crease-fade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+.paper.folding { animation: paper-fold .5s cubic-bezier(.5,0,.75,0) both; transform-origin: 50% 0; }
+@keyframes paper-fold { to { transform: perspective(1600px) translateY(-40px) rotateX(28deg) scale(.94); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html.unfold .paper, html.unfold .paper::before, .paper.folding { animation: none; } }
+
+.turn { margin: 36px 0 8px; padding: 34px 20px 30px; border-top: 3px solid var(--ink); border-bottom: 3px double var(--ink); text-align: center; background: var(--wash); }
+.turn-title { margin: 6px 0 8px; font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; color: var(--emph); }
+.turn-dek { max-width: 34em; margin: 0 auto; font-style: italic; font-size: 1.12rem; color: var(--faded); }
+.turn .ctas { margin-top: 20px; }
+
+.enter-pill { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 18px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); text-decoration: none;
+  font: 700 .78rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 10px 30px -10px rgba(0,0,0,.6);
+  transition: transform .2s, opacity .3s; }
+.enter-pill:hover { transform: translateY(-2px); text-decoration: none; color: var(--accent-ink); }
+.enter-pill.hide { opacity: 0; pointer-events: none; transform: translateY(10px); }
+@media (max-width: 600px) { .enter-pill { right: 12px; bottom: 12px; left: 12px; justify-content: center; } }

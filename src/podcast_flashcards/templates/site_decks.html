@@ -1,0 +1,29 @@
+{% extends "site_base.html" %}
+{% import "site_macros.html" as m %}
+{% block title %}Decks · flash{% endblock %}
+{% block description %}Real flash decks made from podcasts and lectures. Open one, read it as cards or notes, and press R to try a review.{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Decks</p>
+    <h1>{{ n_decks }} real decks, {{ total_cards }} cards</h1>
+    <p class="lede">Each one was made by flash from a real talk. Open a deck, tap a card to read the back, press <kbd>N</kbd> for notes or <kbd>R</kbd> to try a review.</p>
+    {% if decks %}
+    <label class="filter"><span class="sr">Filter decks</span><input type="search" id="deck-filter" placeholder="Filter by title, channel or topic" autocomplete="off"></label>
+    {% endif %}
+  </div>
+</section>
+<section class="band band-tight">
+  <div class="wrap">
+    {% if not decks %}
+    <p class="empty">No decks published yet.</p>
+    {% else %}
+    <div class="deck-grid" id="deck-grid">
+      {% for d in decks %}{{ m.deck_tile(d, root) }}{% endfor %}
+    </div>
+    <p class="empty" id="deck-none" hidden>No deck matches that.</p>
+    {% endif %}
+    <p class="more-link">Want one for a talk you watched? <a href="{{ root }}install/index.html">Add flash to your agent →</a></p>
+  </div>
+</section>
+{% endblock %}

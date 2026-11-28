@@ -565,24 +565,33 @@ def render_index(library_dir) -> Path:
     return dest
 
 
-def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[dict]] = None,
-                      github_repo: str = "", revision: str = "main", landing: Optional[dict] = None) -> Path:
-    """Landing page for the public static site: pitch, live sample cards, install, deck grid."""
+def _site_snippets(github_repo: str, revision: str) -> tuple[dict, str, bool]:
+    """Install snippets for the public site. Until the repo is public they point at a local checkout,
+    so the page never shows an OWNER/ placeholder."""
     from .install_snippets import cursor_deeplink, mcp_snippets, repo_is_unpublished
 
-    out = Path(out_dir)
-    unpublished = repo_is_unpublished(github_repo) if github_repo else True
-    snippets = mcp_snippets(github_repo or "OWNER/podcast-flashcards", revision)
+    repo = github_repo or "OWNER/podcast-flashcards"
+    unpublished = repo_is_unpublished(repo)
+    snippets = mcp_snippets(repo, revision)
     if unpublished:
         local = "/path/to/podcast-flashcards"
-        git_from = f"git+https://github.com/{github_repo or 'OWNER/podcast-flashcards'}.git@{revision}"
-        repo = github_repo or "OWNER/podcast-flashcards"
+        git_from = f"git+https://github.com/{repo}.git@{revision}"
         git_bare = f"git+https://github.com/{repo}.git"
-        snippets = {
-            k: v.replace(git_from, local).replace(git_bare, local).replace(repo, local)
-            for k, v in snippets.items()
-        }
+        snippets = {k: v.replace(git_from, local).replace(git_bare, local).replace(repo, local)
+                    for k, v in snippets.items()}
     deeplink = cursor_deeplink(json.loads(snippets["cursor_json"]))
+    return snippets, deeplink, unpublished
+
+
+_EMPTY_LANDING = {"demo": None, "showcase": [], "notes": None, "stack": []}
+
+
+def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[dict]] = None,
+                      github_repo: str = "", revision: str = "main", landing: Optional[dict] = None) -> Path:
+    """Today's paper: the newspaper front page at the site root. First-time visitors read it as the
+    onboarding, then step into the site at home/. Returning visitors skip straight to home/."""
+    out = Path(out_dir)
+    snippets, deeplink, unpublished = _site_snippets(github_repo, revision)
     html = _env().get_template("site_index.html").render(
         decks=decks,
         n_decks=len(decks),
@@ -590,7 +599,7 @@ def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[d
         snippets=snippets,
         deeplink=deeplink,
         repo_unpublished=unpublished,
-        landing=landing or {"demo": None, "showcase": [], "notes": None, "stack": []},
+        landing=landing or _EMPTY_LANDING,
         static_prefix="static",
     )
     dest = out / "index.html"
@@ -598,24 +607,37 @@ def render_site_index(out_dir: Path, decks: list[dict], samples: Optional[list[d
     return dest
 
 
-def render_install(install_dir: Path, github_repo: str, revision: str) -> Path:
-    from .install_snippets import cursor_deeplink, mcp_snippets
+SITE_PAGES = ("home", "decks", "guide", "install")
 
-    out = Path(install_dir)
+
+def render_site_page(out_dir: Path, page: str, *, decks: Optional[list[dict]] = None,
+                     landing: Optional[dict] = None, github_repo: str = "", revision: str = "main") -> Path:
+    """One page of the website (home/, decks/, guide/, install/). Pages sit one folder deep."""
+    if page not in SITE_PAGES:
+        raise ValueError(f"unknown site page: {page}")
+    decks = decks or []
+    snippets, deeplink, unpublished = _site_snippets(github_repo, revision)
+    out = Path(out_dir) / page
     out.mkdir(parents=True, exist_ok=True)
-    snippets = mcp_snippets(github_repo, revision)
-    cursor_json = json.loads(snippets["cursor_json"])
-    deeplink = cursor_deeplink(cursor_json)
-    from .install_snippets import repo_is_unpublished
-
-    html = _env().get_template("install.html").render(
-        static_prefix="../static",
+    html = _env().get_template(f"site_{page}.html").render(
+        page=page,
+        decks=decks,
+        n_decks=len(decks),
+        total_cards=sum(int(d.get("cards") or 0) for d in decks),
+        landing=landing or _EMPTY_LANDING,
         snippets=snippets,
         deeplink=deeplink,
+        repo_unpublished=unpublished,
         github_repo=github_repo,
         github_revision=revision,
-        repo_unpublished=repo_is_unpublished(github_repo),
+        static_prefix="../static",
+        root="../",
     )
     dest = out / "index.html"
     dest.write_text(html, encoding="utf-8")
     return dest
+
+
+def render_install(install_dir: Path, github_repo: str, revision: str) -> Path:
+    """The site's install page (kept for callers that only want this one page)."""
+    return render_site_page(Path(install_dir).parent, "install", github_repo=github_repo, revision=revision)
