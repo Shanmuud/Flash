@@ -15,7 +15,7 @@
 <body class="how-page">
 
 <header class="masthead">
-  <p class="kicker caps"><a class="back" href="index.html">&larr; Back to the cards</a><span aria-hidden="true">·</span><span>{{ n_cards }} cards · profile: {{ profile_name }}</span>
+  <p class="kicker caps">{% if library_href %}<a class="back" href="{{ library_href }}">&larr; Library</a><span aria-hidden="true">·</span>{% endif %}<a class="back" href="index.html">&larr; Back to the cards</a><span aria-hidden="true">·</span><span>{{ n_cards }} cards · profile: {{ profile_name }}</span>
     <button type="button" class="theme-toggle caps" id="theme-toggle" aria-pressed="false">Theme</button></p>
   <h1>How these cards were made</h1>
   <p class="subtitle">and why each one is on your desk</p>
@@ -195,7 +195,7 @@
     </div>
   </section>
 
-  <footer class="foot"><a href="index.html">&larr; Back to the cards</a></footer>
+  <footer class="foot">{% if library_href %}<a href="{{ library_href }}">&larr; Library</a> · {% endif %}<a href="index.html">&larr; Back to the cards</a></footer>
 </main>
 
 <script type="application/json" id="deck-data">{{ review_cards | tojson }}</script>

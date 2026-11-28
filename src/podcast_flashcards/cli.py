@@ -62,9 +62,10 @@ def cmd_guidelines(_args: argparse.Namespace) -> int:
 
 
 def cmd_save(args: argparse.Namespace) -> int:
-    path = Path(args.deck)
+    raw = args.deck
+    path = Path(raw)
     if not path.is_file():
-        _print_json({"ok": False, "errors": [f"deck file not found: {path}"]})
+        _print_json({"ok": False, "errors": [f"deck file not found: {raw}"]})
         return 1
     result = S.save_deck(str(path))
     _print_json(result)

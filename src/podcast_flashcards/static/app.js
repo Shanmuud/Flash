@@ -496,17 +496,26 @@
     $("review-undo").hidden = !last;
     $("review-fill").style.width = total ? `${(100 * done) / total}%` : "100%";
     card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+    const finished = $("review-finished"), cardWrap = $("review-card");
     if (!current) {
       $("review-progress").textContent = `${done} reviewed`;
-      $("review-section").textContent = "All done for today";
+      $("review-section").textContent = "Done for today";
       $("review-note").textContent = "";
-      stamp.hidden = true; cue.textContent = "";
-      const left = unseen();
-      q.innerHTML = '<p class="done">That\'s today\'s pile. ' + nextDueText() +
-        (left && !practise ? ` ${left} cards you haven't met yet will join, ${NEW_PER_DAY} a day.` : "") + "</p>";
+      stamp.hidden = true; cue.textContent = ""; a.hidden = true;
+      const left = unseen(), nd = nextDueText();
+      q.innerHTML = "";
+      const msg = $("review-done-msg");
+      if (msg) {
+        msg.textContent = (nd ? nd + " " : "You're all caught up for now. ") +
+          (left && !practise ? `${left} new cards will join the pile, ${NEW_PER_DAY} a day.` : "");
+      }
+      if (finished) finished.hidden = false;
+      if (cardWrap) cardWrap.hidden = true;
       $("review-reveal").hidden = true;
       return;
     }
+    if (finished) finished.hidden = true;
+    if (cardWrap) cardWrap.hidden = false;
     const c = effective(current.id);
     $("review-progress").innerHTML = `Card ${done + 1} of ${done + queue.length + 1} <span class="review-today">· ${practise ? "extra practice" : "today's pile"}</span>`;
     $("review-section").textContent = (current.format_label ? current.format_label + " · " : "") + (current.section || "");
@@ -593,6 +602,9 @@
     $("review-again").addEventListener("click", () => grade(again));
     $("review-good").addEventListener("click", () => grade(good));
     $("review-undo").addEventListener("click", undo);
+    const doneDeck = $("review-done-deck"), doneNotes = $("review-done-notes");
+    if (doneDeck) doneDeck.addEventListener("click", (e) => { e.preventDefault(); close(); });
+    if (doneNotes) doneNotes.addEventListener("click", (e) => { e.preventDefault(); close(); setView("notes", true); });
     if (location.hash === "#review") open();
   }
 

@@ -137,6 +137,9 @@ kbd { font: 12px var(--lining); color: inherit; opacity: .6; }
 @keyframes tour-pulse { 50% { outline-color: color-mix(in srgb, var(--accent) 35%, transparent); } }
 @media print { .tour, .views, .note-btn { display: none !important; } .sec-notes { display: block; } }
 
+.review-finished { margin: 12px 0 8px; }
+.review-finished .done-msg { margin: 0 0 10px; font-style: italic; color: var(--muted); }
+
 /* ---- QA fixes: dialogs hide the tour, shortcuts sheet ---- */
 .dialog-open .tour { display: none !important; }
 .dialog-open .tour-target { animation: none; outline: none; }

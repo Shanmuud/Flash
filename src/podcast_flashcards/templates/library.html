@@ -19,12 +19,14 @@
     <p class="sub">{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }} on this computer. Open one to read it, or start with what's due today.</p>
     <div class="due-bar" id="due-bar" hidden>
       <p id="due-text"></p>
-      <a class="btn primary" id="due-start" href="#">Start review</a>
+      <a class="btn primary" id="due-start" href="#">Review all due</a>
     </div>
     <p class="lib-new">New deck: tell your agent <code>make flashcards from &lt;youtube link&gt;</code></p>
     {% if not decks %}
     <div class="lib-empty">
-      <p><b>No decks yet.</b> Paste a YouTube link into Claude Code, Codex or Cursor and say “make flashcards from” it. The deck opens here when it's ready.</p>
+      <p><b>No decks yet.</b> In Claude Code, Codex, or Cursor, say exactly:</p>
+      <p><code>make flashcards from https://www.youtube.com/watch?v=VIDEO_ID</code></p>
+      <p>Your agent saves the deck here when it is ready.</p>
     </div>
     {% else %}
     <ul class="deck-grid">

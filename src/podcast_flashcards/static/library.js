@@ -31,10 +31,13 @@
   const text = document.getElementById("due-text"), start = document.getElementById("due-start");
   if (total && best) {
     const decks = data.filter((d) => d.count).length;
-    text.innerHTML = `<b>${total} card${total === 1 ? "" : "s"} to review today</b> across ${decks} deck${decks === 1 ? "" : "s"}.` +
+  const crossDeck = decks > 1
+      ? " Each deck reviews in its own page (this browser can't queue cards across folders); we open the deck with the most due cards first."
+      : "";
+    text.innerHTML = `<b>${total} card${total === 1 ? "" : "s"} due today</b> across ${decks} deck${decks === 1 ? "" : "s"}.${crossDeck}` +
       (started ? "" : " You haven't started any yet; a review takes a few minutes.");
     start.href = best.href + "#review";
-    start.textContent = `Start with ${best.title}`;
+    start.textContent = decks > 1 ? `Review next · ${best.title}` : "Review all due";
   } else {
     text.innerHTML = "<b>All caught up.</b> Nothing to review today.";
     start.hidden = true;
