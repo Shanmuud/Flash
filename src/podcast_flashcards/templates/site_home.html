@@ -4,76 +4,22 @@
 {% block content %}
 {% set demo = landing.demo %}
 
-<section class="hero">
-  <div class="wrap hero-in">
-    <div class="hero-copy">
-      <p class="eyebrow">For Claude Code, Codex and Cursor</p>
-      {% if page == 'front' %}
-      <h2 class="hero-h">Here's what a deck feels like.</h2>
-      <p class="lede">These are real cards from decks on this site. Read the front, guess, then flip it. Every one is backed by the speaker's own words and comes back right before you'd forget it.</p>
-      {% else %}
-      <h1>Remember the talks you actually watch.</h1>
-      <p class="lede">Paste a YouTube link into your AI agent. flash turns the podcast or lecture into a short deck of questions, surprising facts and lessons. Every card is backed by the speaker's own words, and it comes back right before you'd forget it.</p>
-      {% endif %}
+<section class="band flow-band" id="how">
+  <div class="wrap flow-in">
+    <div class="flow-copy">
+      <p class="eyebrow">How it works</p>
+      <h2>One line in your terminal, a deck in your browser.</h2>
+      <ol class="steps">
+        <li><span class="step-n">1</span><div><h3>Install once</h3><p>Add flash to Claude Code, Codex or Cursor. No API key.</p></div></li>
+        <li><span class="step-n">2</span><div><h3>Paste a link</h3><p>Say “make flashcards from” any YouTube link. flash keeps the ideas and skips the small talk.</p></div></li>
+        <li><span class="step-n">3</span><div><h3>Read, then review</h3><p>Your deck opens by itself. Every quote is checked against the video, and cards come back right before you forget.</p></div></li>
+      </ol>
       <p class="hero-ctas">
         <a class="btn btn-primary" href="{{ root }}install/index.html">Add flash to your agent</a>
         <a class="btn" href="{{ root }}decks/index.html">Browse real decks</a>
       </p>
-      <ul class="ticks-inline" aria-label="At a glance">
-        <li>Free and open source</li><li>No API key</li><li>Decks stay on your computer</li>
-      </ul>
     </div>
-
-    {% if landing.stack %}
-    <div class="stack" id="stack" aria-roledescription="card stack" aria-label="Sample cards from real decks">
-      {% for c in landing.stack %}
-      <article class="flip f-{{ c.format }}{% if loop.first %} is-top{% endif %}" data-i="{{ loop.index0 }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
-        <div class="flip-head">
-          <span class="chip chip-{{ c.format }}">{{ c.label }}</span>
-          <span class="flip-deck">{{ c.deck_title }}</span>
-        </div>
-        <p class="flip-q">{{ c.q }}</p>
-        <div class="flip-a" hidden>
-          {{ c.a_html }}
-          {% if c.quote %}<blockquote>“{{ c.quote }}”{% if c.ts %} <a href="{{ c.video_at }}" rel="noopener">{{ c.ts }}</a>{% endif %}</blockquote>{% endif %}
-        </div>
-        <div class="flip-foot">
-          <button type="button" class="btn btn-sm flip-reveal">Show the back <kbd>Space</kbd></button>
-          <button type="button" class="btn btn-sm btn-ghost flip-next">Next card →</button>
-        </div>
-      </article>
-      {% endfor %}
-      <p class="stack-cap muted">Real cards from decks on this site. Try one.</p>
-    </div>
-    {% endif %}
-  </div>
-</section>
-
-<section class="band" id="how">
-  <div class="wrap">
-    <p class="eyebrow">How it works</p>
-    <h2>One sentence in, a deck out.</h2>
-    <div class="how">
-      <ol class="steps">
-        <li><span class="step-n">1</span><div><h3>Paste a link</h3><p>Tell your agent “make flashcards from” any YouTube link. flash pulls the captions and chapters.</p></div></li>
-        <li><span class="step-n">2</span><div><h3>It picks the ideas</h3><p>How things work, why they happened, numbers that matter. Small talk, sponsor reads and pep talks are cut. Gameplay and music videos get a polite no.</p></div></li>
-        <li><span class="step-n">3</span><div><h3>Checked, then opened</h3><p>Every quote is matched word for word to the transcript, weak cards are flagged, and the deck opens in your browser.</p></div></li>
-      </ol>
-      <figure class="term" aria-label="What a run looks like in your agent">
-        <div class="term-bar"><i></i><i></i><i></i><span>your agent</span></div>
-        <div class="term-body">
-          <p class="term-you"><span>›</span> make flashcards from {{ demo.link if demo else 'youtu.be/…' }}</p>
-          <ul class="term-ticks">
-            <li>Fetched the transcript{% if demo and demo.minutes %} <span>{{ demo.minutes }} min</span>{% endif %}</li>
-            <li>Worth a deck <span>real ideas, not small talk</span></li>
-            <li>Wrote {{ demo.n_cards if demo else 'the' }} cards{% if demo %} <span>{{ demo.counts.question }} questions · {{ demo.counts.fact }} facts · {{ demo.counts.lesson }} lessons</span>{% endif %}</li>
-            <li>Checked every quote <span>word for word</span></li>
-            <li>Opened your deck{% if demo %} <a href="{{ root }}{{ demo.href }}">{{ demo.title }}</a>{% endif %}</li>
-          </ul>
-        </div>
-        {% if demo %}<figcaption class="muted">A real run on {{ demo.channel }}'s {{ demo.minutes }}-minute explainer.</figcaption>{% endif %}
-      </figure>
-    </div>
+    {% include "site_flow.html" %}
   </div>
 </section>
 

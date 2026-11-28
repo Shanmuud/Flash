@@ -80,11 +80,13 @@ def test_install_page_has_a_no_agent_path(site):
     assert "OWNER" not in html
 
 
-def test_front_page_shows_the_workflow_terminal_then_the_real_deck(site):
+def test_site_shows_the_workflow_terminal_then_the_real_deck(site):
     out, deck = site
     html = (out / "index.html").read_text(encoding="utf-8")
+    nav = html.index('<header class="nav"')
     term, arrow, browser = html.index('class="term-win'), html.index('class="flow-link"'), html.index('class="pv flow-step"')
-    assert term < arrow < browser < html.index('<header class="nav"')
+    assert nav < term < arrow < browser                                      # in the website, not in the paper
+    assert 'class="term-win' not in html[:nav]
     assert "claude plugin install flash@flash" in html and "make flashcards from" in html
     assert f'decks/{deck["slug"]}/index.html' in html                      # the browser shows the deck's own path
     first_q = deck["sections"][0]["cards"][0]["q"]

@@ -432,3 +432,16 @@ html:has(.site-anchor:target) { scroll-padding-top: 0; }
 .flow-link { transition: opacity .5s; }
 .flow-anim .flow-link { opacity: .25; }
 .flow-anim .flow-link.on { opacity: 1; }
+
+/* ---------- site: "How it works" = copy on the left, the live workflow on the right */
+.flow-band { padding-top: clamp(48px, 7vw, 88px); }
+.flow-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.flow-copy { position: sticky; top: 96px; }
+.flow-copy h2 { margin: 6px 0 22px; }
+.flow-copy .steps { margin-bottom: 26px; }
+.flow .term-win, .flow .pv { margin: 0; }
+.flow .pv { font-family: "EB Garamond", Georgia, serif; }
+@media (max-width: 900px) {
+  .flow-in { grid-template-columns: minmax(0, 1fr); }
+  .flow-copy { position: static; }
+}
