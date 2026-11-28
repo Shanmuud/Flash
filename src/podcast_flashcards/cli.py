@@ -73,7 +73,7 @@ def cmd_save(args: argparse.Namespace) -> int:
 
 
 def cmd_decks(_args: argparse.Namespace) -> int:
-    _print_json({"ok": True, "decks": S.list_decks()})
+    _print_json(S.list_decks())
     return 0
 
 

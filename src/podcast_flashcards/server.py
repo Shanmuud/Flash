@@ -287,9 +287,13 @@ def save_deck(deck: dict[str, Any] | str, open: bool | None = None) -> dict:
 
 
 @mcp.tool()
-def list_decks() -> list[dict]:
-    """All saved decks, newest first: [{slug, title, cards, created, path}]."""
-    return deckmod.list_decks()
+def list_decks() -> dict:
+    """All saved decks, newest first: {ok, decks: [{slug, title, cards, created, path}], hint?}."""
+    decks = deckmod.list_decks()
+    out: dict[str, Any] = {"ok": True, "decks": decks}
+    if not decks:
+        out["hint"] = "No decks yet. Say: make flashcards from <youtube link>."
+    return out
 
 
 @mcp.tool()

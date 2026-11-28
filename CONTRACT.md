@@ -97,7 +97,7 @@ Tools:
 1. `fetch_video(url: str, max_chars_per_section: int = 12000)` returns `{slug, title, video, sections: [{title, start_s, end_s, transcript}], transcript_path}`. It uses YouTube chapters if they exist and otherwise splits into ~10-minute chunks. It caches the transcript at `decks/<slug>/transcript.md`.
 2. `get_card_guidelines()` returns the Markdown rules plus the active profile, filled into a short instruction block.
 3. `save_deck(deck: dict)` validates against schema v1, writes deck.json and renders all outputs. It returns paths and, if invalid, a list of errors.
-4. `list_decks()` returns `[{slug, title, cards, created, path}]`.
+4. `list_decks()` returns `{ok, decks: [{slug, title, cards, created, path}]}`, plus a `hint` when the library is empty.
 5. `get_profile()` and `update_profile(patch: dict)` read and merge `profile.json`.
 
 Prompt: `make_flashcards(url)` is the full workflow instruction (fetch, then read the guidelines, then write cards section by section, then save_deck, then report the path).

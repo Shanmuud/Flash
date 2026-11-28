@@ -126,7 +126,7 @@ def test_save_deck_writes_everything(home, sample):
         for card in sec["cards"]:
             assert card.get("format") == "question"
     assert saved["slug"] == sample["slug"] and saved["title"] == sample["title"]
-    assert S.list_decks()[0]["slug"] == "sample-alphago"
+    assert S.list_decks()["decks"][0]["slug"] == "sample-alphago"
 
 
 def test_save_deck_accepts_json_string_and_fills_defaults(home, sample):
@@ -231,3 +231,9 @@ def test_stdio_roundtrip(home):
     body = json.loads(saved.content[0].text)
     assert body["ok"] is True and body["cards"] == 5
     assert "sample-alphago" in listed.content[0].text
+
+
+def test_list_decks_on_an_empty_library_still_says_something(home):
+    """An empty list would reach the agent as no content at all; say so instead."""
+    res = S.list_decks()
+    assert res["ok"] is True and res["decks"] == [] and "make flashcards" in res["hint"]
