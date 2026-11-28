@@ -133,3 +133,23 @@ def test_quotes_are_verified_and_opinions_recorded():
     assert attribution_phrase({"q": "x", "a": "y", "who": "Sameer Nigam"}) == "Sameer Nigam"
     # labels like "Failed:" or "Push:" are not people
     assert not is_attributed({"kind": "model", "q": "Push: the payer starts it.", "a": "Failed: much of Asia."})
+
+
+def test_verified_quote_time_is_placed_inside_a_long_paragraph():
+    from podcast_flashcards.render import verify_quote
+
+    first = "a" * 50 + " the tools cost a few million to 170 million dollars " + "b" * 46
+    segs = [(0, "", first), (100, "", "Later talk.")]
+    card = {"id": "c", "q": "x", "a": "y", "quote": "the tools cost a few million to 170 million dollars"}
+    assert 25 <= verify_quote(card, segs)["t"] <= 45                      # a third of the way in, not the paragraph start
+    segs = [(0, "", "the tools cost a few million to 170 million dollars")]
+    assert verify_quote(card, segs)["t"] == 0                             # at the start, or no next paragraph: unchanged
+
+
+def test_quote_time_ignores_an_empty_chapter_line_with_the_same_start():
+    from podcast_flashcards.render import verify_quote
+
+    body = "x" * 60 + " the tools cost a few million to 170 million dollars " + "y" * 60
+    segs = [(0, "", ""), (0, "", body), (64, "", "Later talk.")]
+    card = {"id": "c", "q": "x", "a": "y", "quote": "the tools cost a few million to 170 million dollars"}
+    assert 20 <= verify_quote(card, segs)["t"] <= 35

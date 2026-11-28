@@ -51,8 +51,9 @@ def test_install_page_snippets(mini_library, tmp_path):
     html = (out / "install" / "index.html").read_text(encoding="utf-8")
     assert "Before you start" in html and "docs.astral.sh/uv/" in html
     assert "macOS" in html and "Approve" in html
-    assert "Not published yet" in html
-    assert "git+https://github.com/OWNER/podcast-flashcards.git" not in html
+    from podcast_flashcards.site_config import GITHUB_REPO
+    assert "Not published yet" not in html and "OWNER" not in html          # the real repo is configured
+    assert f"git+https://github.com/{GITHUB_REPO}.git" in html
     assert "make flashcards from" in html
 
 
@@ -143,3 +144,18 @@ def test_assets_are_versioned_so_updates_are_never_stale(mini_library, tmp_path)
     v = asset_version()
     assert f"site.css?v={v}" in html and f"site.js?v={v}" in html
     assert re.fullmatch(r"[0-9a-f]{10}", v)
+
+
+def test_vendored_katex_lands_where_site_pages_load_it(tmp_path, monkeypatch):
+    """Published deck pages load static/katex/<file>; the downloader must write exactly there."""
+    import io
+    from pathlib import Path as P
+    from podcast_flashcards import render
+
+    monkeypatch.setattr(render, "STATIC", tmp_path / "no-bundle")
+    monkeypatch.setattr(render.urllib.request, "urlopen", lambda req, timeout=0: io.BytesIO(b"x" * 200))
+    static = tmp_path / "static"
+    render._ensure_katex_in_static(static)
+    opts = render.RenderOptions(site=True, static_prefix=str(static))
+    for url in render._katex_urls(opts):
+        assert P(url).is_file(), url

@@ -1,8 +1,0 @@
-# Local dev: copy into ~/.codex/config.toml or the trusted project's .codex/config.toml.
-# uv rebuilds from your checkout when the source changes ([tool.uv] cache-keys in pyproject.toml).
-
-[mcp_servers.flash]
-command = "uvx"
-args = ["--from", "C:/Users/Rishi Kanth/podcast-flashcards", "podcast-flashcards"]
-startup_timeout_sec = 60
-tool_timeout_sec = 180

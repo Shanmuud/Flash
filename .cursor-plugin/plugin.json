@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Turn YouTube talks into spaced-repetition flashcard decks (web, Anki, Markdown).",
   "author": {"name": "flash"},
-  "repository": "https://github.com/OWNER/podcast-flashcards",
+  "repository": "https://github.com/Shanmuud/Flash",
   "keywords": ["flashcards", "learning", "youtube"],
   "skills": "./skills/",
   "mcpServers": "./claude.mcp.json"

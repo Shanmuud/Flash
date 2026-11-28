@@ -14,11 +14,11 @@ Prefer MCP tools when this session has them (`fetch_video`, `get_card_guidelines
 If MCP is unavailable, run the CLI (same steps, JSON on stdout):
 
 ```bash
-uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards fetch <url>
-uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards guidelines
+uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards fetch <url>
+uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards guidelines
 # write deck.json, then:
-uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards save deck.json
-uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards decks
+uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards save deck.json
+uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards decks
 ```
 
 On a local checkout, swap `--from` for your tree path (use `uvx --from /path/to/podcast-flashcards` while developing).

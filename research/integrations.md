@@ -7,13 +7,13 @@ Official documentation checked 2026-11-04. This is a research handoff, not an in
 `uvx` runs a tool in an isolated environment. `--from` selects the package source separately from the executable. Git URLs can name a branch, tag, or commit. For releases, replace `OWNER` and `REVISION` with a real repository and immutable revision; do not ship those placeholders. [uv tools guide](https://docs.astral.sh/uv/guides/tools/)
 
 ```sh
-uvx --from git+https://github.com/OWNER/podcast-flashcards.git@REVISION podcast-flashcards
+uvx --from git+https://github.com/Shanmuud/Flash.git@main podcast-flashcards
 ```
 
 Local Windows development, using the contract's package entry point:
 
 ```powershell
-uvx --from 'C:\Users\Rishi Kanth\podcast-flashcards' podcast-flashcards
+uvx --from 'C:\path\to\Flash' podcast-flashcards
 ```
 
 The Python project must be installable and expose `podcast-flashcards = podcast_flashcards.server:main`. Installing a plugin does not publish that package. A remote package command remains unverified until the repository exists and contains the package. Use the local variant during development. In host configs, put each argument in a separate array element; do not embed shell quoting inside those elements. Ensure `uvx` is available to the host process, or use its absolute executable path. Keep library data outside uv's environment and plugin caches.
@@ -54,7 +54,7 @@ Bundled `.mcp.json` at the plugin root:
   "mcpServers": {
     "podcast-flashcards": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/OWNER/podcast-flashcards.git@REVISION", "podcast-flashcards"]
+      "args": ["--from", "git+https://github.com/Shanmuud/Flash.git@main", "podcast-flashcards"]
     }
   }
 }
@@ -113,7 +113,7 @@ A plugin directory alone is not a marketplace. The orchestrator can add `.claude
 Shell commands, after publishing or making a local marketplace:
 
 ```sh
-claude plugin marketplace add OWNER/podcast-flashcards
+claude plugin marketplace add Shanmuud/Flash
 claude plugin install podcast-flashcards@podcast-flashcards-marketplace
 claude plugin list
 ```
@@ -134,15 +134,15 @@ Place the following in `~/.codex/config.toml`, or the trusted project's `.codex/
 ```toml
 [mcp_servers.podcast_flashcards]
 command = "uvx"
-args = ["--from", "git+https://github.com/OWNER/podcast-flashcards.git@REVISION", "podcast-flashcards"]
+args = ["--from", "git+https://github.com/Shanmuud/Flash.git@main", "podcast-flashcards"]
 startup_timeout_sec = 60
 tool_timeout_sec = 180
 
 [mcp_servers.podcast_flashcards.env]
-PODCAST_FLASHCARDS_HOME = "C:/Users/Rishi Kanth/.podcast-flashcards"
+PODCAST_FLASHCARDS_HOME = "~/.podcast-flashcards"
 ```
 
-For local development, replace the Git source with `C:/Users/Rishi Kanth/podcast-flashcards`. Remove the environment table to use the contract's default home. Do not distribute this user's absolute path as a universal default.
+For local development, replace the Git source with `/path/to/Flash`. Remove the environment table to use the contract's default home. Do not distribute this user's absolute path as a universal default.
 
 `AGENTS.md` contains plain Markdown instructions, not MCP configuration. Codex layers global instructions and files from project root toward the working directory; `AGENTS.override.md` takes precedence over `AGENTS.md` in the same directory. An example stored under `integrations/codex/` does not automatically become instructions for an unrelated user project. Merge the following into the destination project's actual `AGENTS.md` without replacing existing instructions. [Official AGENTS.md conventions](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
@@ -166,7 +166,7 @@ Use `.cursor/mcp.json` in the destination project, or `~/.cursor/mcp.json` globa
   "mcpServers": {
     "podcast-flashcards": {
       "command": "uvx",
-      "args": ["--from", "C:/Users/Rishi Kanth/podcast-flashcards", "podcast-flashcards"]
+      "args": ["--from", "/path/to/Flash", "podcast-flashcards"]
     }
   }
 }

@@ -4,7 +4,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/OWNER/podcast-flashcards.git",
+        "git+https://github.com/Shanmuud/Flash.git",
         "podcast-flashcards"
       ],
       "startup_timeout_sec": 120,

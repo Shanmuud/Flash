@@ -148,3 +148,6 @@ kbd { font: 12px var(--lining); color: inherit; opacity: .6; }
 .keys-list dt { white-space: nowrap; }
 .keys-list dd { margin: 0; color: var(--soft); font-size: 17px; }
 .keys-list kbd { display: inline-block; min-width: 24px; padding: 1px 7px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 5px; text-align: center; opacity: 1; font-size: 13px; }
+/* the speaker's words under a revealed review card */
+.review-said { margin-top: 18px !important; padding-left: 16px; border-left: 2px solid var(--rule); font-style: italic; color: var(--soft); }
+.said-label { display: block; margin-bottom: 2px; font-family: var(--lining); font-style: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }

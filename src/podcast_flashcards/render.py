@@ -197,10 +197,10 @@ def verify_quote(card: Mapping[str, Any], segs: List[tuple]) -> Optional[dict]:
     want = _norm(q)
     if len(want) < 12:
         return None
-    found = None
+    found, where = None, ""
     for st, _who, body in segs:                      # inside one timestamped paragraph
         if want in _norm(body):
-            found = st
+            found, where = st, _norm(body)
             break
     if found is None:                                # or running across a paragraph break
         for i in range(len(segs) - 1):
@@ -209,6 +209,11 @@ def verify_quote(card: Mapping[str, Any], segs: List[tuple]) -> Optional[dict]:
                 break
     if found is None:
         return None
+    # Paragraphs can run a minute or more: place the quote by how far into its paragraph it sits.
+    later = [st for st, _w, _b in segs if st > found]
+    at = where.find(want)
+    if later and at > 0:
+        found = int(found + (min(later) - found) * at / len(where))
     return {"text": str(q).strip(), "t": found, "ts": short_ts(found)}
 
 
@@ -351,11 +356,7 @@ def _ensure_katex_in_static(static_dir: Path) -> None:
             continue
         req = urllib.request.Request(url, headers={"User-Agent": "podcast-flashcards/0.1"})
         with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
-            if name.endswith(".js"):
-                sub = dest / "contrib"
-                sub.mkdir(exist_ok=True)
-                target = sub / Path(name).name
-            target.write_bytes(resp.read())
+            target.write_bytes(resp.read())  # flat, where _katex_urls points the pages
 
 
 def _katex_urls(opts: RenderOptions) -> tuple[str, str, str]:

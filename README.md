@@ -19,7 +19,7 @@ Requires [uv](https://docs.astral.sh/uv/) (for `uvx`). Python 3.11+ is fetched a
 ### No agent? Use the CLI
 
 ```bash
-uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards
+uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards
 # optional: export PODCAST_FLASHCARDS_HOME=~/my-flashcards
 podcast-flashcards fetch "https://www.youtube.com/watch?v=VIDEO_ID"
 # Write deck.json (schema in CONTRACT.md) from the transcript yourself, or paste the transcript into any chat model with get_card_guidelines output
@@ -37,26 +37,26 @@ Pick one path (they share `skills/flash` and the same MCP server):
 | **Codex plugin** | Composer plugin + `codex.mcp.json` (120s startup, 180s tool timeout) |
 | **Cursor plugin** | `.cursor-plugin/plugin.json` + MCP (`claude.mcp.json`) |
 | **`npx skills add`** | Agent-neutral `skills/flash` only (works without MCP if you use the CLI) |
-| **Plain MCP** | `uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards` |
+| **Plain MCP** | `uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards` |
 
 ### Claude Code
 ```bash
-claude plugin marketplace add OWNER/podcast-flashcards
+claude plugin marketplace add Shanmuud/Flash
 claude plugin install flash@flash
 # or plain MCP:
-claude mcp add flash -- uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards
+claude mcp add flash -- uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards
 ```
 
 ### Codex
 ```bash
-codex plugin marketplace add OWNER/podcast-flashcards
+codex plugin marketplace add Shanmuud/Flash
 codex plugin add flash@flash
 # or paste [mcp_servers.flash] from integrations/codex/config.toml
 ```
 
 ### Skills CLI (any agent)
 ```bash
-npx skills add OWNER/podcast-flashcards
+npx skills add Shanmuud/Flash
 ```
 Agents without MCP can run `podcast-flashcards fetch|guidelines|save|decks` (JSON on stdout). See `skills/flash/SKILL.md`.
 

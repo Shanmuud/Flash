@@ -12,3 +12,7 @@ site/dist-staging/
 reference/*.png
 upi-run.*
 uv.lock
+
+# machine-specific agent configs
+*.local.json
+*.local.toml

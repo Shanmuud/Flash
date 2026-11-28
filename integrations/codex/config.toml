@@ -1,10 +1,9 @@
 # Copy into ~/.codex/config.toml or the trusted project's .codex/config.toml.
-# Replace OWNER and REVISION with the published repository before distributing.
 # For local dev, use integrations/codex/config.local.toml (uvx --from your checkout).
 # and remove the env table to use the default home.
 
 [mcp_servers.flash]
 command = "uvx"
-args = ["--from", "git+https://github.com/OWNER/podcast-flashcards.git@REVISION", "podcast-flashcards"]
+args = ["--from", "git+https://github.com/Shanmuud/Flash.git@main", "podcast-flashcards"]
 startup_timeout_sec = 60
 tool_timeout_sec = 180
