@@ -1,6 +1,6 @@
 # podcast-flashcards
 
-Turn any YouTube podcast or lecture into a short deck of its **best ideas**: why/how prompts with real explanations, and **diagrams you can step through**, drawn from the video's own content. Life stories, banter and advice are left out. Built-in spaced **review**, plus **Anki** and Markdown exports. Your own AI agent writes the cards; this tool supplies the rules, checks the result and builds the pages. The reading format is inspired by [Dwarkesh Patel's flashcards](https://flashcards.dwarkesh.com/); it is not affiliated.
+Turn any YouTube podcast or lecture into a short deck of its **best ideas**: why/how prompts with real explanations, and **step-through diagrams** when the talk explains a process (on cards that include a `figure`). Life stories, banter and advice are left out. Built-in spaced **review**, plus **Anki** and Markdown exports. Your own AI agent writes the cards; this tool supplies the rules, checks the result and builds the pages. The reading format is inspired by [Dwarkesh Patel's flashcards](https://flashcards.dwarkesh.com/); it is not affiliated.
 
 It's an **MCP server**, so it plugs into the agent you already use: Claude Code, Codex, Cursor, or any MCP client.
 
@@ -15,6 +15,19 @@ agent: fetch_video → get_card_guidelines → picks the best ideas → save_dec
 ## Install
 
 Requires [uv](https://docs.astral.sh/uv/) (for `uvx`). Python 3.11+ is fetched automatically. The product name is **flash**; the Python package and CLI stay `podcast-flashcards`.
+
+### No agent? Use the CLI
+
+```bash
+uvx --from git+https://github.com/OWNER/podcast-flashcards.git podcast-flashcards
+# optional: export PODCAST_FLASHCARDS_HOME=~/my-flashcards
+podcast-flashcards fetch "https://www.youtube.com/watch?v=VIDEO_ID"
+# Write deck.json (schema in CONTRACT.md) from the transcript yourself, or paste the transcript into any chat model with get_card_guidelines output
+podcast-flashcards save path/to/deck.json
+podcast-flashcards open    # opens index.html; creates it if missing
+```
+
+After you **copy deck folders** into `decks/`, run `podcast-flashcards refresh` to rebuild pages—or `open`, which refreshes the library index when new folders are not listed yet. After upgrading flash, run `refresh` once so every deck picks up new templates.
 
 Pick one path (they share `skills/flash` and the same MCP server):
 
@@ -72,7 +85,8 @@ On macOS/Linux, browser cookies usually work as before.
 ## Use it
 
 - **"make flashcards from <youtube url>"**: your agent runs the whole workflow (or uses the `make_flashcards` MCP prompt).
-- **Open the deck:** `~/.podcast-flashcards/decks/<slug>/index.html` works straight from disk. `~/.podcast-flashcards/index.html` lists all your decks.
+- **Open the deck:** `~/.podcast-flashcards/decks/<slug>/index.html` works straight from disk. `podcast-flashcards open` opens `~/.podcast-flashcards/index.html`, creating or updating it when needed.
+- **Copied decks:** if you drop folders into `decks/`, run `podcast-flashcards refresh` (or `open`) so the library lists them.
 - **Review:** press *Review* on the page. Space reveals, `1` = again, `2` = good. The schedule lives in your browser.
 - **Anki:** import `flashcards.apkg`.
 - **Make it yours:** ☆ star a card, ✎ edit its front, cue or back, or filter by category or ★ Starred. Stars and edits stay in this browser, so use the toolbar's *“N edited · save them”* link to download **your cards as Markdown** or an **edited `deck.json`**. To rebuild the Anki deck with your edits, hand that `deck.json` to your agent and say "save this deck".

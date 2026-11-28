@@ -24,6 +24,7 @@ def test_library_empty_state_sample_prompt(tmp_path):
     html = render_index(tmp_path).read_text(encoding="utf-8")
     assert "make flashcards from https://www.youtube.com/watch?v=VIDEO_ID" in html
     assert "No decks yet" in html
+    assert "what's due today" not in html
 
 
 def test_library_due_bar_and_review_all_due(sample, tmp_path):

@@ -302,6 +302,8 @@ def refresh(slug: str | None = None) -> dict:
 
 def open_deck(slug: str | None = None) -> dict[str, Any]:
     """Open library index or one deck in the browser; returns {ok, path, opened}."""
+    from . import render
+
     home = profmod.home_dir()
     if slug:
         path = deckmod.deck_dir(slug) / "index.html"
@@ -309,9 +311,7 @@ def open_deck(slug: str | None = None) -> dict[str, Any]:
             slugs = [d["slug"] for d in deckmod.list_decks()]
             return {"ok": False, "error": f"unknown slug {slug!r}", "slugs": slugs}
     else:
-        path = home / "index.html"
-        if not path.is_file():
-            path = deckmod.decks_dir()  # fall back to folder
+        path = render.ensure_library_index(home)
     uri = _file_uri(path)
     opened = try_open_uri(uri)
     return {"ok": True, "path": str(path), "opened": opened}

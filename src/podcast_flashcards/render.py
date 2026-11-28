@@ -516,6 +516,36 @@ def _iter_library_decks(library_dir: Path) -> Iterable[dict]:
         }
 
 
+_INDEX_HREF_RE = re.compile(r'href="decks/([^"/]+)/index\.html"')
+
+
+def _deck_folder_slugs(library_dir: Path) -> set[str]:
+    root = library_dir / "decks"
+    if not root.is_dir():
+        return set()
+    return {p.name for p in root.iterdir() if p.is_dir() and (p / "deck.json").is_file()}
+
+
+def _slugs_in_library_index(index: Path) -> set[str]:
+    if not index.is_file():
+        return set()
+    return set(_INDEX_HREF_RE.findall(index.read_text(encoding="utf-8")))
+
+
+def library_index_stale(library_dir: Path) -> bool:
+    """True when index.html is missing or does not list every deck folder with deck.json."""
+    index = Path(library_dir) / "index.html"
+    return not index.is_file() or _deck_folder_slugs(Path(library_dir)) != _slugs_in_library_index(index)
+
+
+def ensure_library_index(library_dir) -> Path:
+    """Create or refresh `<library>/index.html` when missing or out of date with decks/."""
+    lib = Path(library_dir)
+    if library_index_stale(lib):
+        return render_index(lib)
+    return lib / "index.html"
+
+
 def render_index(library_dir) -> Path:
     """Write `<library>/index.html` listing every `decks/*/deck.json`, newest first."""
     lib = Path(library_dir)

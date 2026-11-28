@@ -41,3 +41,4 @@ def test_render_index_empty_library(tmp_path):
     html = render_index(tmp_path).read_text(encoding="utf-8")
     assert "No decks yet" in html
     assert "0 decks" in html
+    assert "what's due today" not in html
