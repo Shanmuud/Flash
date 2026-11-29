@@ -1,126 +1,177 @@
-# podcast-flashcards
+# flash
 
-Turn any YouTube podcast or lecture into a short deck of its **best ideas**: why/how prompts with real explanations, and **step-through diagrams** when the talk explains a process (on cards that include a `figure`). Life stories, banter and advice are left out. Built-in spaced **review**, plus **Anki** and Markdown exports. Your own AI agent writes the cards; this tool supplies the rules, checks the result and builds the pages. The reading format is inspired by [Dwarkesh Patel's flashcards](https://flashcards.dwarkesh.com/); it is not affiliated.
+**Turn any YouTube talk into flashcards you'll actually remember.**
 
-It's an **MCP server**, so it plugs into the agent you already use: Claude Code, Codex, Cursor, or any MCP client.
+Paste a link into your AI agent. flash turns the podcast or lecture into a short deck of its best ideas, each backed by the speaker's own words. Then it brings every card back right before you'd forget it.
 
-> **No API key.** The server never calls an LLM. It fetches the transcript, gives your agent good card-writing rules plus your personal profile, then validates and renders whatever your agent writes. Any model, any harness.
+![A flash deck: cards from a talk about how CPUs are made](docs/deck.png)
 
-```
-you: make flashcards from https://www.youtube.com/watch?v=X_ZVSPcZhtw
-agent: fetch_video → get_card_guidelines → picks the best ideas → save_deck
-      → ~/.podcast-flashcards/decks/<slug>/index.html  (+ flashcards.apkg, flashcards.md)
-```
+- **No API key.** Your own agent writes the cards. flash never calls an AI model itself.
+- **Works where you already are:** Claude Code, Codex, Cursor, or any agent that can run commands.
+- **Your decks stay on your computer.** Nothing is uploaded.
 
-## Install
-
-Requires [uv](https://docs.astral.sh/uv/) (for `uvx`). Python 3.11+ is fetched automatically. The product name is **flash**; the Python package and CLI stay `podcast-flashcards`.
-
-### No agent? Use the CLI
-
-```bash
-uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards
-# optional: export PODCAST_FLASHCARDS_HOME=~/my-flashcards
-podcast-flashcards fetch "https://www.youtube.com/watch?v=VIDEO_ID"
-# Write deck.json (schema in CONTRACT.md) from the transcript yourself, or paste the transcript into any chat model with get_card_guidelines output
-podcast-flashcards save path/to/deck.json
-podcast-flashcards open    # opens index.html; creates it if missing
-```
-
-After you **copy deck folders** into `decks/`, run `podcast-flashcards refresh` to rebuild pages—or `open`, which refreshes the library index when new folders are not listed yet. After upgrading flash, run `refresh` once so every deck picks up new templates.
-
-Pick one path (they share `skills/flash` and the same MCP server):
-
-| Path | What you get |
-|---|---|
-| **Claude Code plugin** | Marketplace `flash`, skill, `/flashcards`, MCP via `claude.mcp.json` |
-| **Codex plugin** | Composer plugin + `codex.mcp.json` (120s startup, 180s tool timeout) |
-| **Cursor plugin** | `.cursor-plugin/plugin.json` + MCP (`claude.mcp.json`) |
-| **`npx skills add`** | Agent-neutral `skills/flash` only (works without MCP if you use the CLI) |
-| **Plain MCP** | `uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards` |
-
-### Claude Code
-```bash
-claude plugin marketplace add Shanmuud/Flash
-claude plugin install flash@flash
-# or plain MCP:
-claude mcp add flash -- uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards
-```
-
-### Codex
-```bash
-codex plugin marketplace add Shanmuud/Flash
-codex plugin add flash@flash
-# or paste [mcp_servers.flash] from integrations/codex/config.toml
-```
-
-### Skills CLI (any agent)
-```bash
-npx skills add Shanmuud/Flash
-```
-Agents without MCP can run `podcast-flashcards fetch|guidelines|save|decks` (JSON on stdout). See `skills/flash/SKILL.md`.
-
-### Cursor
-Copy `claude.mcp.json` into your MCP config (or install the **flash** cursor plugin from this repo). Optional rule: `integrations/cursor/.cursor/rules/flashcards.mdc`.
-On first load Cursor may briefly show the server as failed while it starts; the tools still work once it is up.
-
-### Local development
-```bash
-git clone <repo> && cd podcast-flashcards
-uv venv && uv pip install -e ".[dev]"
-.venv/Scripts/python -m pytest      # Windows   (.venv/bin/python on macOS/Linux)
-```
-For dev, use the `*.local.json` / `config.local.toml` variants in `integrations/`; they run
-`uvx --from <path-to-checkout> podcast-flashcards` so edits to the checkout are picked up: `[tool.uv] cache-keys` in `pyproject.toml`
-makes uv rebuild whenever the source changes (plain `--refresh` did not). To try the plugins from a checkout, point the marketplace at it:
-`claude plugin marketplace add /path/to/podcast-flashcards` or `codex plugin marketplace add /path/to/podcast-flashcards`.
-
-### YouTube cookies (especially Windows)
-
-`--cookies-from-browser` for Chrome/Edge often fails on Windows (DPAPI or a locked cookie DB).
-Prefer **Firefox** via `PODCAST_FLASHCARDS_COOKIES_BROWSER=firefox`, or export a Netscape-format
-`cookies.txt` and set `PODCAST_FLASHCARDS_COOKIES_FILE` (or `cookies_file` in `profile.json`).
-On macOS/Linux, browser cookies usually work as before.
-
-## Use it
-
-- **"make flashcards from <youtube url>"**: your agent runs the whole workflow (or uses the `make_flashcards` MCP prompt).
-- **Open the deck:** `~/.podcast-flashcards/decks/<slug>/index.html` works straight from disk. `podcast-flashcards open` opens `~/.podcast-flashcards/index.html`, creating or updating it when needed.
-- **Copied decks:** if you drop folders into `decks/`, run `podcast-flashcards refresh` (or `open`) so the library lists them.
-- **Review:** press *Review* on the page. Space reveals, `1` = again, `2` = good. The schedule lives in your browser.
-- **Anki:** import `flashcards.apkg`.
-- **Make it yours:** ☆ star a card, ✎ edit its front, cue or back, or filter by category or ★ Starred. Stars and edits stay in this browser, so use the toolbar's *“N edited · save them”* link to download **your cards as Markdown** or an **edited `deck.json`**. To rebuild the Anki deck with your edits, hand that `deck.json` to your agent and say "save this deck".
-- **Why this card?** Every card links to `how.html`, which shows the decision tree, the category it landed in, and what the deck is built on.
-
-## Personalization
-
-Your profile (`~/.podcast-flashcards/profile.json`) shapes every deck: level, background, interests, cards per section, analogies, how much math, and language.
-
-- Run **`/flashcards-setup`** (Claude Code) or ask your agent to "set up my flashcard profile". It interviews you and calls `update_profile`.
-- Starting points: `integrations/profiles/beginner-student.json`, `ml-engineer.json`, `casual-listener.json`.
+---
 
 ## How it works
 
-| MCP tool | What it does |
+1. **You say:** `make flashcards from https://youtu.be/...`
+2. **flash fetches the transcript** and gives your agent clear rules for writing good cards.
+3. **Your agent picks the ideas** worth keeping and skips the small talk.
+4. **flash checks every quote** against the video, then opens the deck in your browser.
+
+You get three kinds of cards:
+
+| Card | What it's for |
 |---|---|
-| `fetch_video(url)` | yt-dlp: metadata, chapters and captions, then deduped and split into sections (by chapter, otherwise ~10 min) |
-| `get_card_guidelines()` | Card-writing rules (after Andy Matuschak's *How to write good prompts*) plus your profile |
-| `save_deck(deck)` | Validates schema v1, then writes `deck.json`, the web page, `.apkg` and `.md` |
-| `list_decks()` | Your library |
-| `get_profile()` / `update_profile(patch)` | Personalization |
+| **Question** | Makes you think about how or why something works |
+| **Did you know?** | A surprising fact worth repeating |
+| **Lesson** | The big takeaway the talk was building to |
 
-The data format and architecture are in [CONTRACT.md](CONTRACT.md). The research behind the card rules and integrations is in [research/](research/).
+---
 
-## Roadmap
+## Install
 
-See [research/phase2.md](research/phase2.md):
-- **Knowledge-aware decks**: skip what you already know, and link to cards from earlier episodes.
-- **Explain-it-back cards**: answer in your own words, and your agent grades you against a rubric.
+First, install [uv](https://docs.astral.sh/uv/getting-started/installation/). It runs flash for you, and it downloads Python if you don't have it.
 
-## Environment variables
+Then pick your agent:
 
-- `PODCAST_FLASHCARDS_HOME`: library location (default `~/.podcast-flashcards`).
+### Claude Code
+
+```bash
+claude plugin marketplace add Shanmuud/Flash
+claude plugin install flash@flash
+```
+
+### Codex
+
+```bash
+codex plugin marketplace add Shanmuud/Flash
+codex plugin add flash@flash
+```
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json`. The first time, Cursor asks you to approve the server: choose **Approve**.
+
+```json
+{
+  "mcpServers": {
+    "flash": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Shanmuud/Flash.git@main", "podcast-flashcards"]
+    }
+  }
+}
+```
+
+### Any other agent
+
+```bash
+npx skills add Shanmuud/Flash
+```
+
+> flash is an open-source plugin. It is not made by or affiliated with Anthropic, OpenAI or Cursor.
+
+---
+
+## Use it
+
+Tell your agent:
+
+```
+make flashcards from https://www.youtube.com/watch?v=VIDEO_ID
+```
+
+A few minutes later your deck opens in the browser. On the deck page:
+
+| Key | What it does |
+|---|---|
+| `R` | Review today's cards |
+| `Space` | Show the answer |
+| `1` / `2` | Remind me again / Got it |
+| `U` | Undo |
+| `N` | Switch between cards and notes |
+| `/` | Search |
+| `?` | All shortcuts |
+
+**Other things you can say:**
+
+- `quiz me on my flashcards` to review in the chat
+- `set up my flashcard profile` to set your level, interests and language
+
+**Where things live:**
+
+- Decks are in `~/.podcast-flashcards/decks/`.
+- Each deck comes with an **Anki** file (`flashcards.apkg`) and a **Markdown** file.
+- Stars, notes and review progress are saved in your browser.
+
+---
+
+## FAQ
+
+**Which videos work best?**
+Podcasts, lectures, interviews and explainers with captions. Gaming, music videos and vlogs get a polite "this isn't worth a deck".
+
+**What if YouTube blocks the download?**
+flash waits and retries. If it still fails, paste the transcript into the chat, or give flash a cookies file:
+
+```bash
+export PODCAST_FLASHCARDS_COOKIES_FILE=~/cookies.txt        # a Netscape-format cookies.txt
+# or, on Windows, Firefox cookies usually work best:
+export PODCAST_FLASHCARDS_COOKIES_BROWSER=firefox
+```
+
+**Can I keep my decks somewhere else?**
+Yes: `export PODCAST_FLASHCARDS_HOME=~/my-flashcards`
+
+**Can I use it without an agent?**
+Yes, with the command line:
+
+```bash
+alias flash='uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards'
+flash fetch "https://www.youtube.com/watch?v=VIDEO_ID"   # get the transcript
+flash guidelines                                         # the card-writing rules
+flash save deck.json                                     # check and build your deck
+flash open                                               # open your library
+```
+
+Write `deck.json` yourself (the format is in [CONTRACT.md](CONTRACT.md)), or paste the transcript and guidelines into any chat model.
+
+---
+
+<details>
+<summary><b>For developers</b></summary>
+
+### Run from source
+
+```bash
+git clone https://github.com/Shanmuud/Flash.git && cd Flash
+uv run --extra dev pytest
+```
+
+To try the plugin from your checkout: `claude plugin marketplace add /path/to/Flash` (or the same with `codex`).
+
+### The MCP tools
+
+| Tool | What it does |
+|---|---|
+| `fetch_video(url)` | Gets the title, chapters and captions, split into sections |
+| `get_card_guidelines()` | The card-writing rules plus your profile |
+| `save_deck(deck)` | Checks the deck, then writes `deck.json`, the web page, Anki and Markdown |
+| `list_decks()` | Lists your decks |
+| `refresh(slug)` | Rebuilds deck pages after an update |
+| `get_profile()` / `update_profile(patch)` | Your preferences |
+
+The data format is in [CONTRACT.md](CONTRACT.md). The research behind the card rules is in [research/](research/).
+
+After updating flash, run `podcast-flashcards refresh` once so older decks get the new pages.
+
+</details>
+
+---
 
 ## Credits
 
-Inspired by [flashcards.dwarkesh.com](https://flashcards.dwarkesh.com/) and Andy Matuschak's work on spaced repetition. Built by a multi-agent team (Claude Code, Cursor, Codex) coordinated over Agent Intercom.
+The reading format is inspired by [Dwarkesh Patel's flashcards](https://flashcards.dwarkesh.com/) (not affiliated). The card rules build on Andy Matuschak's writing about spaced repetition.
+
+MIT licensed.
