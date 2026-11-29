@@ -373,7 +373,7 @@ def main(argv: list[str] | None = None) -> None:
         from .site import build_site_cli
 
         raise SystemExit(build_site_cli(args[1:]))
-    cli_cmds = frozenset({"fetch", "guidelines", "save", "decks", "open", "refresh"})
+    cli_cmds = frozenset({"fetch", "guidelines", "save", "decks", "open", "refresh", "phone"})
     if args and args[0] in cli_cmds:
         from . import cli
 
@@ -404,6 +404,7 @@ def _print_cli_help(file=None) -> None:
     print("  decks")
     print("  open [slug]          open your library, or one deck, in the browser")
     print("  refresh [slug]       re-render HTML from deck.json")
+    print("  phone [--new-link]   read your decks on your phone over home Wi-Fi (shows a QR code)")
     print("  site <out_dir> [--library PATH] [--only SLUG]")
     print()
     print("With no args, starts the MCP server (same as `mcp`).")
