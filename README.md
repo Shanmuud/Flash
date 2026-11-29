@@ -175,5 +175,3 @@ After updating flash, run `podcast-flashcards refresh` once so older decks get t
 ## Credits
 
 The reading format is inspired by [Dwarkesh Patel's flashcards](https://flashcards.dwarkesh.com/) (not affiliated). The card rules build on Andy Matuschak's writing about spaced repetition.
-
-MIT licensed.
