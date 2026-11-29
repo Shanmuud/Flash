@@ -32,6 +32,24 @@
     <p class="resume" id="resume" hidden><a href="#" id="resume-go"><span class="resume-k">Continue where you left off</span> <span id="resume-what"></span> <span aria-hidden="true">→</span></a><button type="button" class="resume-x" id="resume-x" aria-label="Dismiss">×</button></p>
   </header>
 
+  {% if summary %}
+  <section class="summary" id="summary" aria-labelledby="summary-h">
+    <div class="sum-head"><h2 id="summary-h">The talk in brief</h2><a class="label sum-skip" href="#s-1">Skip to the cards ↓</a></div>
+    <div class="sum-overview">{{ summary.overview_html }}</div>
+    {% if summary.parts %}
+    <ol class="sum-parts">
+      {% for part in summary.parts %}
+      <li>
+        <p class="sum-pt"><span>{{ part.title }}</span>{% if part.watch_url %}<a class="ts" href="{{ part.watch_url | web_url }}" target="_blank" rel="noopener" title="Watch this part">{{ part.ts }}</a>{% endif %}</p>
+        <div class="sum-text">{{ part.text_html }}</div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+    <p class="sum-foot"><a href="#s-1">Now the cards ↓</a></p>
+  </section>
+  {% endif %}
+
   {% for section in sections %}
   <section class="section" id="s-{{ loop.index }}">
     <header class="section-head">

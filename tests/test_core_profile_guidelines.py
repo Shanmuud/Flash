@@ -88,7 +88,7 @@ def test_guidelines_default_profile_from_home(tmp_path, monkeypatch):
 def test_quality_warnings_flag_form_but_not_good_cards():
     from podcast_flashcards.deck import quality_warnings
     def deck(*cards):
-        return {"video": {"channel": "Jane Host"}, "sections": [{"title": "t", "cards": list(cards)}]}
+        return {"video": {"channel": "Jane Host"}, "summary": {"overview": "A talk."}, "sections": [{"title": "t", "cards": list(cards)}]}
     good = {"id": "ok", "q": "Why does netting cut settlement?", "a": "Only the net amount moves."}
     assert quality_warnings(deck(good)) == []
     bad = quality_warnings(deck(
@@ -106,7 +106,7 @@ def test_quality_warnings_two_questions_on_front():
     from podcast_flashcards.deck import quality_warnings
 
     def deck(*cards):
-        return {"video": {"channel": ""}, "sections": [{"title": "t", "cards": list(cards)}]}
+        return {"video": {"channel": ""}, "summary": {"overview": "A talk."}, "sections": [{"title": "t", "cards": list(cards)}]}
 
     single = {"id": "one", "q": "Why does netting cut settlement?", "a": "Only the net amount moves."}
     double_mark = {"id": "two-q", "q": "What is NPCI? And who runs it?", "a": "A switchboard for banks."}
@@ -149,7 +149,7 @@ def test_quality_warnings_quote_overlap_with_answer():
     from podcast_flashcards.deck import quality_warnings
 
     def deck(*cards):
-        return {"video": {"channel": ""}, "sections": [{"title": "t", "cards": list(cards)}]}
+        return {"video": {"channel": ""}, "summary": {"overview": "A talk."}, "sections": [{"title": "t", "cards": list(cards)}]}
 
     good = {
         "id": "aligned",

@@ -129,6 +129,17 @@ Set **`format`** on each card (default `question`). Mix roughly **50% question**
 - Plain words. Define jargon the first time. Markdown; math in `$...$` or `$$...$$`.
 - Don't invent facts or numbers. Clarify garbled captions in the **answer** only; keep the **quote** verbatim.
 
+## The summary (goes first)
+
+The deck opens with **the talk in brief**, written from the transcript, before any card:
+
+- `overview`: 3–5 sentences: what the talk is about, its main argument, and where it ends up.
+- `parts`: one per stretch of the talk (**3–8 parts**, in time order, matching your topics where it fits):
+  a plain title, `t_s` where that stretch starts, and **2–5 sentences** on what is said there: the claims,
+  the reasons and the key numbers. Use **bold** for the few terms a reader should remember.
+- Only what the speaker says. No opinions, no "the speaker then talks about…", no sponsor reads or small talk.
+- The summary orients; the cards make you recall. Don't copy card answers into it word for word.
+
 ## Deck shape
 
 - Merge the transcript into **4–9 idea topics** named by the idea (not YouTube chapters). Never use
@@ -194,6 +205,8 @@ Call `save_deck` with one JSON object:
           "tags": ["optional", "tags"]}}
       ]}}
   ],
+  "summary": {{"overview": "<3-5 sentences>",
+              "parts": [{{"title": "<part title>", "t_s": <seconds>, "text": "<2-5 sentences>"}}]}},
   "further_reading": [{{"title": "<paper or article>", "url": "<https://...>"}}]
 }}
 ```

@@ -19,6 +19,8 @@ Paste a link into your AI agent. flash turns the podcast or lecture into a short
 3. **Your agent picks the ideas** worth keeping and skips the small talk.
 4. **flash checks every quote** against the video, then opens the deck in your browser.
 
+Every deck opens with **the talk in brief**: a short overview, then the talk part by part with links to each moment. Then come the cards.
+
 You get three kinds of cards:
 
 | Card | What it's for |

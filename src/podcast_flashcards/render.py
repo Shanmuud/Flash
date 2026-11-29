@@ -438,8 +438,22 @@ def render_deck(
         library_href = "../../index.html" if in_library else None
 
     katex_css, katex_js, katex_auto = _katex_urls(opts)
+    summary = None
+    sm = deck_dict.get("summary")
+    if isinstance(sm, dict) and isinstance(sm.get("overview"), str) and sm["overview"].strip():
+        vurl = str(video.get("url") or "")
+        parts = []
+        for part in sm.get("parts") or []:
+            if not isinstance(part, dict) or not str(part.get("text") or "").strip():
+                continue
+            t = part.get("t_s")
+            ok_t = isinstance(t, (int, float)) and not isinstance(t, bool) and t >= 0
+            parts.append({"title": str(part.get("title") or "").strip(), "text_html": md(str(part["text"])),
+                          "ts": short_ts(t) if ok_t else "", "watch_url": youtube_at(vurl, t) if ok_t and vurl else ""})
+        summary = {"overview_html": md(sm["overview"]), "parts": parts}
     common = dict(
         deck=deck_dict,
+        summary=summary,
         video=video,
         title=title,
         subtitle=subtitle,

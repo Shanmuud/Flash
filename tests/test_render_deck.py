@@ -65,3 +65,33 @@ def test_deck_page_has_continue_and_phone_dock(tmp_path):
     assert html.index('class="bar-main"') < html.index('class="bar-more"')        # Review + views first, downloads after
     app = (tmp_path / "static" / "app.js").read_text(encoding="utf-8")
     assert 'local.set("pf:last"' in app and 'K("last")' in app                    # remembered per deck and across decks
+
+
+def test_deck_opens_with_the_talk_in_brief(tmp_path):
+    """A deck's summary comes first: overview, then parts with jump-to-moment timestamps, before any card."""
+    html = render_deck(_deck(), tmp_path).read_text(encoding="utf-8")
+    assert "The talk in brief" in html and 'id="summary"' in html
+    assert html.index('id="summary"') < html.index('id="s-1"')
+    assert "Searching with a learned prior" in html and "<b>Monte Carlo Tree Search</b>" in html
+    assert "t=497s" in html.split('id="s-1"')[0]                                   # part timestamp links to the video
+
+
+def test_summary_is_validated_and_optional():
+    from podcast_flashcards import deck as D
+
+    d = _deck()
+    assert not D.validate(d)
+    d.pop("summary")
+    assert not D.validate(d) and any(w.startswith("no summary") for w in D.quality_warnings(d))
+    for bad in ({"overview": ""}, {"overview": "x" * 1300}, {"overview": "ok", "parts": [{"title": "", "text": "t"}]},
+                {"overview": "ok", "parts": [{"title": "t", "text": "t", "t_s": -1}]}, {"overview": "ok", "extra": 1}, "text"):
+        d["summary"] = bad
+        assert any(e.startswith("summary") for e in D.validate(d)), bad
+
+
+def test_markdown_export_starts_with_the_summary():
+    from podcast_flashcards.export_md import deck_to_markdown
+
+    out = deck_to_markdown(_deck())
+    assert out.index("## The talk in brief") < out.index("## Monte Carlo Tree Search")
+    assert "### Searching with a learned prior [▶" in out

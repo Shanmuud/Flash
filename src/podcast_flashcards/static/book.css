@@ -226,3 +226,24 @@ kbd { font: 12px var(--lining); color: inherit; opacity: .6; }
   :root:not([data-font="book"]) .q { font-size: 17px; }
   :root:not([data-font="book"]) .a-body, :root:not([data-font="book"]) .review-a { font-size: 16px; }
 }
+
+/* ---------- the talk in brief: a detailed summary before the cards */
+.summary { margin-top: 48px; padding: 22px 26px 18px; border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.sum-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.sum-head h2 { font-size: 22px; }
+.sum-skip { white-space: nowrap; }
+.sum-overview { margin-top: 12px; color: var(--ink); font-size: 1.05em; line-height: 1.6; }
+.sum-overview p { margin: 0 0 .6em; }
+.sum-parts { list-style: none; margin: 18px 0 0; padding: 0; counter-reset: part; }
+.sum-parts li { counter-increment: part; padding: 14px 0 0; border-top: 1px solid var(--rule); margin-top: 14px; }
+.sum-pt { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 0; font-weight: 700; }
+.sum-pt span::before { content: counter(part) ". "; color: var(--muted); font-weight: 400; }
+.sum-pt .ts { flex: none; }
+.sum-text { margin-top: 6px; color: var(--soft); line-height: 1.65; }
+.sum-text p { margin: 0 0 .5em; }
+.sum-text strong, .sum-overview strong, .sum-text b, .sum-overview b { color: var(--ink); }
+.sum-foot { margin: 16px 0 0; text-align: right; }
+.sum-foot a { color: var(--accent); }
+@media (max-width: 600px) { .summary { padding: 18px 16px 14px; } .sum-head { flex-direction: column; gap: 4px; } }
+@media print { .sum-skip, .sum-foot { display: none; } }

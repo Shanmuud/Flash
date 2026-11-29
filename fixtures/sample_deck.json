@@ -22,14 +22,19 @@
           "a": "1. **Select**: walk down the tree with PUCT.\n2. **Expand + evaluate**: run the network once at the leaf to get $(p, v)$.\n3. **Backup**: add $v$ up the path, flipping its sign each ply.",
           "kind": "how",
           "t_s": 520,
-          "tags": ["mcts"]
+          "tags": [
+            "mcts"
+          ]
         },
         {
           "id": "mcts-2",
           "q": "In the PUCT rule, which quantity comes from the network and which live in the tree?",
           "a": "The prior $P(s,a)$ comes from the network. $Q(s,a)$, $N(s)$ and $N(s,a)$ are tree statistics.\n\n$$U(s,a) = c_{puct} P(s,a) \\frac{\\sqrt{N(s)}}{1+N(s,a)}$$",
           "kind": "formula",
-          "tags": ["mcts", "puct"]
+          "tags": [
+            "mcts",
+            "puct"
+          ]
         },
         {
           "id": "mcts-3",
@@ -58,5 +63,20 @@
         }
       ]
     }
-  ]
+  ],
+  "summary": {
+    "overview": "A from-scratch walk through **AlphaZero**: how a neural network and **Monte Carlo Tree Search** work together to pick moves, and how the system teaches itself by playing against itself.",
+    "parts": [
+      {
+        "title": "Searching with a learned prior",
+        "t_s": 497,
+        "text": "Each move runs many search simulations: **select** down the tree, **expand** a leaf with the network, and **back up** the value. The PUCT rule balances the network's prior against what the search has found, which is also why a near-zero prior can hide a winning move."
+      },
+      {
+        "title": "Learning from self-play",
+        "t_s": 3633,
+        "text": "The network trains on its own games: the policy learns to match the **search's visit counts**, and the value learns the game's final result. Go's branching factor is why brute force fails and learned guidance matters."
+      }
+    ]
+  }
 }

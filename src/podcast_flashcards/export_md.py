@@ -34,6 +34,18 @@ def deck_to_markdown(deck: dict) -> str:
     if deck.get("further_reading"):
         lines.append("")
 
+    sm = deck.get("summary")
+    if isinstance(sm, dict) and str(sm.get("overview") or "").strip():
+        lines += ["## The talk in brief", "", sm["overview"].strip(), ""]
+        for part in sm.get("parts") or []:
+            if not isinstance(part, dict) or not str(part.get("text") or "").strip():
+                continue
+            head = f"### {str(part.get('title') or '').strip()}"
+            t = part.get("t_s")
+            if url and isinstance(t, (int, float)) and not isinstance(t, bool):
+                head += f" [▶ {fmt_ts(t)}]({timestamp_url(url, t)})"
+            lines += [head, "", part["text"].strip(), ""]
+
     num = 0
     for sec in deck["sections"]:
         head = f"## {sec['title']}"

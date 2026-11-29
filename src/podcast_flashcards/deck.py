@@ -47,6 +47,11 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
+SUMMARY_OVERVIEW_MAX = 1200
+SUMMARY_PART_MAX = 1200
+SUMMARY_PARTS_MAX = 12
+
+
 def is_web_url(url) -> bool:
     """True for http(s) links only: deck links are clickable, so javascript:, data: and file: never pass."""
     return isinstance(url, str) and url.strip().lower().startswith(("http://", "https://"))
@@ -157,6 +162,31 @@ def validate(deck: Any) -> list[str]:
                 err("fit.category: must be a string")
             if "override" in fit and not isinstance(fit.get("override"), bool):
                 err("fit.override: must be true or false")
+    if "summary" in deck and deck["summary"] is not None:
+        sm = deck["summary"]
+        if not isinstance(sm, dict):
+            err("summary: must be an object {overview, parts: [{title, t_s, text}]}")
+        else:
+            ov = sm.get("overview")
+            if not _nonempty_str(ov) or len(str(ov)) > SUMMARY_OVERVIEW_MAX:
+                err(f"summary.overview: required, 1-{SUMMARY_OVERVIEW_MAX} characters")
+            parts = sm.get("parts", [])
+            if not isinstance(parts, list) or len(parts) > SUMMARY_PARTS_MAX:
+                err(f"summary.parts: a list of at most {SUMMARY_PARTS_MAX} parts")
+            else:
+                for i, part in enumerate(parts):
+                    if not isinstance(part, dict):
+                        err(f"summary.parts[{i}]: must be an object {{title, t_s, text}}")
+                        continue
+                    if not _nonempty_str(part.get("title")) or len(str(part["title"])) > 120:
+                        err(f"summary.parts[{i}].title: required, at most 120 characters")
+                    if not _nonempty_str(part.get("text")) or len(str(part["text"])) > SUMMARY_PART_MAX:
+                        err(f"summary.parts[{i}].text: required, 1-{SUMMARY_PART_MAX} characters")
+                    if "t_s" in part and part["t_s"] is not None and (not _is_num(part["t_s"]) or part["t_s"] < 0):
+                        err(f"summary.parts[{i}].t_s: must be seconds >= 0")
+            extra = set(sm) - {"overview", "parts"}
+            if extra:
+                err(f"summary: unknown fields {', '.join(sorted(extra))}")
     if "further_reading" in deck and deck["further_reading"] is not None:
         fr = deck["further_reading"]
         if not isinstance(fr, list):
@@ -419,6 +449,8 @@ def quality_warnings(deck: dict) -> list[str]:
           if str(c.get("format") or "question") == "question"
           and "?" not in (c.get("q") or "") and not _PROMPT.match(c.get("q") or "")])
     flag("front is long (over 160 characters)", [cid(c) for c in cards if len(c.get("q") or "") > 160])
+    if not deck.get("summary"):
+        out.append("no summary: add a top-level \"summary\" (overview + parts) so the deck opens with the talk in brief")
     flag("front ends in broken punctuation (like \", ?\"): words were dropped",
          [cid(c) for c in cards if re.search(r"[,;:]\s*[?.!]\s*$", str(c.get("q") or ""))])
     flag("front asks more than one question",
