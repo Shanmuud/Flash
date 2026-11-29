@@ -17,6 +17,7 @@
   <section class="block decks lib-head">
     <h2>Your decks</h2>
     <p class="sub">{{ n_decks }} deck{{ "" if n_decks == 1 else "s" }} on this computer.{% if n_decks %} Open one to read it, or start with what's due today.{% else %} Add the first deck with your agent or the CLI (see README).{% endif %}</p>
+    <a class="continue-bar" id="continue" href="#" hidden><span class="continue-k">Continue reading</span><span class="continue-t" id="continue-t"></span><span class="continue-n" id="continue-n"></span><span aria-hidden="true" class="continue-go">→</span></a>
     <div class="due-bar" id="due-bar" hidden>
       <p id="due-text"></p>
       <a class="btn primary" id="due-start" href="#">Review all due</a>

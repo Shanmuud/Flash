@@ -15,15 +15,18 @@
     {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
     <div class="bar">
       <p class="label">{% if month %}{{ month }} · {% endif %}{{ n_cards }} card{{ "" if n_cards == 1 else "s" }}</p>
-      <p>
-        <button type="button" class="label theme-toggle" id="theme-toggle" aria-pressed="false">Theme</button>
-        <a class="label" href="#review" id="review-link">Review</a>
+      <p class="bar-main">
+        <a class="label review-pill" href="#review" id="review-link">Review</a>
         <span class="views" role="group" aria-label="View"><button type="button" class="label view-btn on" data-view="cards" aria-pressed="true">Cards</button><button type="button" class="label view-btn" data-view="notes" aria-pressed="false">Notes</button></span>
+      </p>
+      <p class="bar-more">
         <a class="label" href="flashcards.apkg" download>Anki deck</a>
         <a class="label" href="flashcards.md" download>Markdown</a>
         {% if video.url %}<a class="label" href="{{ video.url | web_url }}" target="_blank" rel="noopener">Episode</a>{% endif %}
+        <button type="button" class="label theme-toggle" id="theme-toggle" aria-pressed="false">Theme</button>
       </p>
     </div>
+    <p class="resume" id="resume" hidden><a href="#" id="resume-go"><span class="resume-k">Continue where you left off</span> <span id="resume-what"></span> <span aria-hidden="true">→</span></a><button type="button" class="resume-x" id="resume-x" aria-label="Dismiss">×</button></p>
   </header>
 
   {% for section in sections %}
@@ -82,6 +85,12 @@
       <button type="button" id="keys-btn">Keyboard shortcuts <kbd>?</kbd></button></p>
   </footer>
 </main>
+
+<nav class="dock" id="dock" aria-label="Deck actions">
+  <button type="button" class="dock-review" id="dock-review">Review</button>
+  <button type="button" class="dock-btn" id="dock-view">Notes</button>
+  <button type="button" class="dock-btn" id="dock-top" aria-label="Back to top">↑</button>
+</nav>
 
 <div class="editor" id="editor" hidden role="dialog" aria-modal="true" aria-label="Edit card">
   <form class="editor-card" id="editor-form">

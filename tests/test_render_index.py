@@ -42,3 +42,10 @@ def test_render_index_empty_library(tmp_path):
     assert "No decks yet" in html
     assert "0 decks" in html
     assert "what's due today" not in html
+
+
+def test_library_offers_continue_reading(tmp_path):
+    html = render_index(tmp_path).read_text(encoding="utf-8")
+    assert 'id="continue"' in html and "Continue reading" in html
+    lib = (tmp_path / "static" / "library.js").read_text(encoding="utf-8")
+    assert 'get("pf:last")' in lib and "#card-" in lib

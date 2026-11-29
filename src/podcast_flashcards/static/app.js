@@ -116,6 +116,40 @@
 
   // ------------------------------------------------------------ cards
   const allCards = $$(".card");
+
+  // ------------------------------------------- continue where you left off
+  // The last card you opened is kept per deck (pf:<slug>:last) and across decks (pf:last, read by the library).
+  const deckTitle = (document.querySelector(".masthead h1") || {}).textContent || "";
+  function remember(card) {
+    if (!card || !card.dataset.id) return;
+    const n = allCards.indexOf(card) + 1, id = card.dataset.id;
+    const qEl = (card.querySelector(".q") || card).cloneNode(true);
+    qEl.querySelectorAll(".fmt").forEach((f) => f.remove());               // the "Did you know?" chip is not part of the question
+    const q = qEl.textContent.replace(/\s+/g, " ").trim().slice(0, 90);
+    const at = { id, n, total: allCards.length, q, t: Date.now() };
+    local.set(K("last"), at);
+    local.set("pf:last", Object.assign({ slug, title: deckTitle.trim() }, at));
+  }
+  function goToCard(id) {
+    const card = document.getElementById("card-" + id);
+    if (!card) return;
+    if (typeof setView === "function") setView("cards", false);
+    setOpen(card, true);
+    syncToggle(card.closest(".section"));
+    card.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    const row = card.querySelector(".row"); if (row) row.focus({ preventScroll: true });
+  }
+  const resume = $("resume");
+  if (resume) {
+    const last = local.get(K("last"));
+    const card = last && document.getElementById("card-" + last.id);
+    if (card && last.n > 1 && !location.hash) {
+      $("resume-what").textContent = `Card ${last.n} of ${allCards.length} · ${(last.q || "").replace(/^(Did you know\?|Lesson)\s*/, "")}`;
+      resume.hidden = false;
+      $("resume-go").addEventListener("click", (ev) => { ev.preventDefault(); resume.hidden = true; goToCard(last.id); });
+      $("resume-x").addEventListener("click", () => { resume.hidden = true; });
+    }
+  }
   function setOpen(card, open) {
     card.classList.toggle("open", open);
     const row = card.querySelector(".row");
@@ -135,6 +169,7 @@
       if (ev.target.closest("a, button")) return;
       setOpen(card, !card.classList.contains("open"));
       syncToggle(card.closest(".section"));
+      if (card.classList.contains("open")) remember(card);
     };
     row.addEventListener("click", flip);
     row.addEventListener("keydown", (ev) => {
@@ -152,7 +187,10 @@
   });
   if (location.hash.startsWith("#card-")) {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target && target.classList.contains("card")) { setOpen(target, true); syncToggle(target.closest(".section")); }
+    if (target && target.classList.contains("card")) {
+      setOpen(target, true); syncToggle(target.closest(".section"));
+      setTimeout(() => target.scrollIntoView({ block: "center" }), 60);   // library "Continue" lands on the card
+    }
   }
 
   // ------------------------------------------------------------ stars
@@ -558,6 +596,7 @@
     if (!prev && !practise) bumpNew(1);
     last = { card: current, prev, queue: queue.slice(), done, wasNew: !prev && !practise };
     store.set(current.id, next);
+    const graded = document.getElementById("card-" + current.id); if (graded) remember(graded);
     $("review-note").textContent = fn === again ? "No problem. It goes back into today's pile, so you'll meet it again before you finish." : `Got it. That card comes back in ${next.interval} day${next.interval === 1 ? "" : "s"}.`;
     if (fn === again) queue.push(current); else done += 1;
     current = queue.shift() || null;
@@ -608,6 +647,23 @@
     if (location.hash === "#review") open();
   }
 
+
+  // ------------------------------------------------------ phone dock
+  const dock = $("dock"), bar = document.querySelector(".masthead .bar");
+  if (dock && bar && "IntersectionObserver" in window) {
+    new IntersectionObserver((es) => document.body.classList.toggle("bar-away", !es[0].isIntersecting)).observe(bar);
+    const dr = $("dock-review"), dv = $("dock-view");
+    const sync = () => {
+      if (dr && link) dr.textContent = link.textContent;
+      if (dv) dv.textContent = document.body.classList.contains("view-notes") ? "Cards" : "Notes";
+    };
+    sync();
+    if (dr) dr.addEventListener("click", () => { if (link && cards.length) { open(); } });
+    if (dv) dv.addEventListener("click", () => { setView(document.body.classList.contains("view-notes") ? "cards" : "notes", true); sync(); window.scrollTo({ top: 0 }); });
+    $("dock-top").addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
+    new MutationObserver(sync).observe(link || dock, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
 
   // ------------------------------------------------------ first-run tour
   // Interactive: step 1 waits until you actually open a card. Shown once per browser.

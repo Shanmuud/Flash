@@ -419,6 +419,8 @@ def quality_warnings(deck: dict) -> list[str]:
           if str(c.get("format") or "question") == "question"
           and "?" not in (c.get("q") or "") and not _PROMPT.match(c.get("q") or "")])
     flag("front is long (over 160 characters)", [cid(c) for c in cards if len(c.get("q") or "") > 160])
+    flag("front ends in broken punctuation (like \", ?\"): words were dropped",
+         [cid(c) for c in cards if re.search(r"[,;:]\s*[?.!]\s*$", str(c.get("q") or ""))])
     flag("front asks more than one question",
          [cid(c) for c in cards if _multi_question(c.get("q") or "")])
     flag("quote shares little overlap with the answer; it may not support the back",

@@ -190,3 +190,11 @@ def test_youtube_links_still_pass_the_host_check():
     for u in ("https://www.youtube.com/watch?v=dX9CGRZwD-w", "youtu.be/dX9CGRZwD-w", "https://m.youtube.com/watch?v=x",
               "https://music.youtube.com/watch?v=x", "dX9CGRZwD-w"):
         assert T._youtube_host(u), u
+
+
+def test_questions_with_dropped_words_are_flagged():
+    d = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    d["sections"][0]["cards"][0]["q"] = "What is an instruction set architecture (ISA), ?"
+    assert any("broken punctuation" in w for w in D.quality_warnings(d))
+    d["sections"][0]["cards"][0]["q"] = "Why does calling `Fu()` resemble a factory?"
+    assert not any("broken punctuation" in w for w in D.quality_warnings(d))

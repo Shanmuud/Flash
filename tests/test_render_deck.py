@@ -54,3 +54,14 @@ def test_render_deck_embeds_transcript(tmp_path):
     (tmp_path / "transcript.md").write_text("hello from the show", encoding="utf-8")
     html = render_deck(_deck(), tmp_path).read_text(encoding="utf-8")
     assert "hello from the show" in html
+
+
+def test_deck_page_has_continue_and_phone_dock(tmp_path):
+    """Continue where you left off + a thumb-reach dock on phones; Review is the main toolbar action."""
+    html = render_deck(_deck(), tmp_path).read_text(encoding="utf-8")
+    assert 'id="resume"' in html and 'id="resume-go"' in html and "Continue where you left off" in html
+    assert 'id="dock"' in html and 'id="dock-review"' in html and 'id="dock-view"' in html
+    assert 'class="label review-pill"' in html
+    assert html.index('class="bar-main"') < html.index('class="bar-more"')        # Review + views first, downloads after
+    app = (tmp_path / "static" / "app.js").read_text(encoding="utf-8")
+    assert 'local.set("pf:last"' in app and 'K("last")' in app                    # remembered per deck and across decks

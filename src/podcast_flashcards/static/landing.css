@@ -349,3 +349,13 @@ html.unfold .paper::before { content: ""; position: absolute; inset: 0; pointer-
 .enter-pill:hover { transform: translateY(-2px); text-decoration: none; color: var(--accent-ink); }
 .enter-pill.hide { opacity: 0; pointer-events: none; transform: translateY(10px); }
 @media (max-width: 600px) { .enter-pill { right: 12px; bottom: 12px; left: 12px; justify-content: center; } }
+
+/* library: continue reading */
+.continue-bar { display: flex; align-items: center; gap: 14px; margin: 18px 0 0; padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  border-left: 4px solid var(--accent); border-radius: 12px; color: var(--ink); text-decoration: none; }
+.continue-bar:hover { border-color: var(--accent); text-decoration: none; }
+.continue-k { flex: none; font: 700 .72rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.continue-t { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-n { flex: none; font-style: italic; color: var(--faded); }
+.continue-go { flex: none; color: var(--accent); font-size: 1.2rem; }
+@media (max-width: 560px) { .continue-bar { flex-wrap: wrap; } .continue-t { flex-basis: 100%; order: 3; } }

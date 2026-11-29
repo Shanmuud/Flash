@@ -20,7 +20,7 @@ a:hover, .label:hover { color: var(--accent); }
 h1 { margin: 56px 0 0; font-size: clamp(44px, 8vw, 56px); line-height: 1.05; font-weight: 700; letter-spacing: -.01em; }
 .subtitle { margin: 10px 0 0; font-size: 23px; line-height: 1.35; color: var(--soft); }
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; margin: 30px 0 0; }
-.bar p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.bar p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; }
 .bar a, .foot a, .foot button { padding: 8px 0; margin: -8px 0; }
 .section { margin-top: 64px; scroll-margin-top: 20px; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
@@ -151,3 +151,45 @@ kbd { font: 12px var(--lining); color: inherit; opacity: .6; }
 /* the speaker's words under a revealed review card */
 .review-said { margin-top: 18px !important; padding-left: 16px; border-left: 2px solid var(--rule); font-style: italic; color: var(--soft); }
 .said-label { display: block; margin-bottom: 2px; font-family: var(--lining); font-style: normal; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- toolbar: Review is the main action; downloads and theme sit quietly on the side */
+.bar { align-items: center; }
+.bar .bar-main { gap: 10px 14px; }
+.review-pill { padding: 7px 14px !important; margin: 0 !important; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); }
+.review-pill:hover { background: var(--ink); color: var(--paper); }
+.bar .bar-more { gap: 4px 18px; }
+
+/* ---------- continue where you left off */
+.resume { margin: 22px 0 0; display: flex; align-items: center; gap: 8px; }
+.resume a { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center;
+  padding: 12px 16px; border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 10px; color: var(--ink); }
+.resume-k { grid-column: 1; }
+#resume-what { grid-column: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; margin-top: 4px; }
+.resume a > span[aria-hidden] { grid-column: 2; grid-row: 1 / span 2; color: var(--accent); font-size: 20px; }
+.resume a:hover { border-color: var(--accent); }
+.resume-k { font-family: var(--lining); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-right: 4px; }
+.resume-x { padding: 8px 10px; font-size: 22px; line-height: 1; color: var(--muted); }
+
+/* ---------- phones: bigger tap targets, one tidy toolbar, a thumb-reach dock once the header scrolls away */
+.dock { display: none; }
+@media (max-width: 600px) {
+  .bar { flex-direction: column; align-items: stretch; gap: 14px; }
+  .bar .bar-main { flex-wrap: nowrap; gap: 10px; }
+  .bar .bar-main .review-pill { flex: 1; min-width: 0; text-align: center; white-space: nowrap; padding: 11px 8px !important; font-size: 13px; letter-spacing: .05em; }
+  .bar .bar-main .views { flex: none; }
+  .bar .bar-main .views .view-btn { padding: 10px 13px !important; font-size: 13px; }
+  .bar .bar-more { flex-wrap: nowrap; overflow-x: auto; gap: 0; margin: 0 -18px; padding: 0 18px; scrollbar-width: none; }
+  .bar .bar-more::-webkit-scrollbar { display: none; }
+  .bar .bar-more > * { flex: none; padding: 10px 16px 10px 0 !important; margin: 0 !important; }
+  .dock { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; gap: 8px; padding: 8px;
+    border: 1px solid var(--rule); border-radius: 16px; background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 12px 30px -12px rgba(0,0,0,.6);
+    transform: translateY(140%); transition: transform .25s ease; }
+  body.bar-away .dock { transform: none; }
+  body.dialog-open .dock { transform: translateY(140%); }
+  .dock button { min-height: 46px; border-radius: 11px; text-align: center; font-family: var(--lining); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  .dock-review { flex: 1; background: var(--ink); color: var(--paper); }
+  .dock-btn { padding: 0 16px; border: 1px solid var(--rule); color: var(--ink); }
+  .page { padding-bottom: 110px; }
+}
+@media print { .dock, .resume { display: none !important; } }

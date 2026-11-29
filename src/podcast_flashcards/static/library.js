@@ -26,6 +26,15 @@
     const btn = document.querySelector(`.lib-review[data-slug="${CSS.escape(d.slug)}"]`);
     if (btn) btn.textContent = count ? `Review ${count}` : "All caught up";
   });
+  // Continue reading: the last card opened in any deck (written by the deck page as pf:last).
+  const last = get("pf:last"), cont = document.getElementById("continue");
+  const lastDeck = last && data.find((d) => d.slug === last.slug);
+  if (cont && lastDeck && last.id) {
+    cont.href = `${lastDeck.href}#card-${encodeURIComponent(last.id)}`;
+    document.getElementById("continue-t").textContent = lastDeck.title || last.title || last.slug;
+    document.getElementById("continue-n").textContent = last.n && last.total ? `card ${last.n} of ${last.total}` : "";
+    cont.hidden = false;
+  }
   const bar = document.getElementById("due-bar");
   if (!bar || !data.length) return;
   const text = document.getElementById("due-text"), start = document.getElementById("due-start");

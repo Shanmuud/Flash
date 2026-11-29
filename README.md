@@ -94,6 +94,8 @@ A few minutes later your deck opens in the browser. On the deck page:
 | `/` | Search |
 | `?` | All shortcuts |
 
+Come back later and flash offers to **continue where you left off**, both on the deck and in your library. On a phone, Review and Notes stay in reach at the bottom of the screen.
+
 **Other things you can say:**
 
 - `quiz me on my flashcards` to review in the chat
