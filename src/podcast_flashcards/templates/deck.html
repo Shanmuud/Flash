@@ -7,6 +7,7 @@
   <title>{{ deck.title }}</title>
   <link rel="stylesheet" href="{{ katex_css }}">
   <link rel="stylesheet" href="{{ static_prefix }}/book.css?v={{ asset_v }}">
+  <script>try{if(localStorage.getItem("pf:font")==="book")document.documentElement.dataset.font="book"}catch(e){}</script>
 </head>
 <body class="book">
 <main class="page">
@@ -25,6 +26,7 @@
         <a class="label" href="flashcards.md" download>Markdown</a>
         {% if video.url %}<a class="label" href="{{ video.url | web_url }}" target="_blank" rel="noopener">Episode</a>{% endif %}
         <button type="button" class="label theme-toggle" id="theme-toggle" aria-pressed="false">Theme</button>
+        <button type="button" class="label font-toggle" id="font-toggle" aria-pressed="false" title="Switch between the typed and the book look">Aa</button>
       </p>
     </div>
     <p class="resume" id="resume" hidden><a href="#" id="resume-go"><span class="resume-k">Continue where you left off</span> <span id="resume-what"></span> <span aria-hidden="true">→</span></a><button type="button" class="resume-x" id="resume-x" aria-label="Dismiss">×</button></p>

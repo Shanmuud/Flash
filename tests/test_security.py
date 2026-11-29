@@ -27,7 +27,9 @@ def live_script(html: str) -> list:
                 if k in ("href", "src", "action", "formaction") and (v or "").strip().lower().startswith(("javascript:", "data:text/html")):
                     found.append((tag, k, v))
 
-    P().feed(html)
+    # the one known inline script: picks the reading look before paint; it holds no deck content
+    early = '<script>try{if(localStorage.getItem("pf:font")==="book")document.documentElement.dataset.font="book"}catch(e){}</script>'
+    P().feed(html.replace(early, ""))
     return found
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "sample_deck.json"

@@ -193,3 +193,36 @@ kbd { font: 12px var(--lining); color: inherit; opacity: .6; }
   .page { padding-bottom: 110px; }
 }
 @media print { .dock, .resume { display: none !important; } }
+
+/* ---------- the typed look (default): a clean monospace page, like a writing app.
+   html[data-font="book"] brings back the serif book look. */
+:root:not([data-font="book"]) {
+  --serif: "iA Writer Mono S", "iA Writer Mono", ui-monospace, "SF Mono", "Cascadia Mono", "Cascadia Code", Menlo, "Roboto Mono", Consolas, "DejaVu Sans Mono", monospace;
+  --lining: var(--serif);
+}
+:root:not([data-font="book"]) body { font-size: 16.5px; line-height: 1.7; -webkit-font-smoothing: antialiased; font-variant-ligatures: none; }
+:root:not([data-font="book"]) .page, :root:not([data-font="book"]) .review-inner { max-width: 720px; }
+:root:not([data-font="book"]) h1 { font-size: clamp(30px, 5.6vw, 40px); line-height: 1.15; letter-spacing: -.035em; }
+:root:not([data-font="book"]) .subtitle { font-size: 17px; line-height: 1.6; }
+:root:not([data-font="book"]) h2 { font-size: 19px; line-height: 1.35; letter-spacing: -.02em; }
+:root:not([data-font="book"]) .q { font-size: 17.5px; line-height: 1.6; letter-spacing: -.01em; }
+:root:not([data-font="book"]) .card.open .q { font-weight: 700; }
+:root:not([data-font="book"]) .a-body, :root:not([data-font="book"]) .review-a { font-size: 16.5px; line-height: 1.75; }
+:root:not([data-font="book"]) .a-body strong, :root:not([data-font="book"]) .review-a strong { color: var(--ink); }
+:root:not([data-font="book"]) .review-q { font-size: clamp(21px, 4.2vw, 25px); line-height: 1.45; letter-spacing: -.02em; }
+:root:not([data-font="book"]) .label, :root:not([data-font="book"]) .fmt, :root:not([data-font="book"]) .said-label,
+:root:not([data-font="book"]) .resume-k, :root:not([data-font="book"]) .dock button { text-transform: none; letter-spacing: 0; }
+:root:not([data-font="book"]) .label { font-size: 13.5px; }
+:root:not([data-font="book"]) .fmt { font-size: 12.5px; vertical-align: 1px; }
+:root:not([data-font="book"]) .ts, :root:not([data-font="book"]) .n { font-size: 13.5px; }
+:root:not([data-font="book"]) .card-tools, :root:not([data-font="book"]) .fig figcaption,
+:root:not([data-font="book"]) .review-section, :root:not([data-font="book"]) .review-note { font-style: normal; font-size: 14px; }
+:root:not([data-font="book"]) .said { font-style: normal; }
+:root:not([data-font="book"]) .review-said { font-style: normal; }
+:root:not([data-font="book"])[data-theme="dark"] { --soft: #dcdad3; --muted: #aaa59c; }
+.font-toggle { white-space: nowrap; }
+@media (max-width: 600px) {
+  :root:not([data-font="book"]) body { font-size: 16px; }
+  :root:not([data-font="book"]) .q { font-size: 17px; }
+  :root:not([data-font="book"]) .a-body, :root:not([data-font="book"]) .review-a { font-size: 16px; }
+}

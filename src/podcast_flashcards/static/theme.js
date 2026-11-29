@@ -32,6 +32,24 @@
   mq.addEventListener("change", () => {
     if (!stored() && !root.dataset.defaultTheme) apply(mq.matches ? "dark" : "light");
   });
+  // Reading look: "typed" (default, a clean monospace) or "book" (the serif page). Kept per browser.
+  const FONT = "pf:font", fbtn = document.getElementById("font-toggle");
+  function applyFont(look) {
+    if (look === "book") root.dataset.font = "book"; else delete root.dataset.font;
+    if (fbtn) {
+      fbtn.textContent = look === "book" ? "Aa typed" : "Aa book";
+      fbtn.setAttribute("aria-label", look === "book" ? "Switch to the typed look" : "Switch to the book look");
+      fbtn.setAttribute("aria-pressed", look === "book" ? "true" : "false");
+    }
+  }
+  let look = "typed";
+  try { look = localStorage.getItem(FONT) === "book" ? "book" : "typed"; } catch (_) { /* private mode */ }
+  applyFont(look);
+  if (fbtn) fbtn.addEventListener("click", () => {
+    look = look === "book" ? "typed" : "book";
+    try { localStorage.setItem(FONT, look); } catch (_) { /* private mode */ }
+    applyFont(look);
+  });
   const btn = document.getElementById("theme-toggle");
   if (btn) {
     btn.addEventListener("click", () => {
