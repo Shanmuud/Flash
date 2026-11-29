@@ -222,7 +222,10 @@
     card.classList.toggle("edited", !!e);
     if (!e) return;
     const q = card.querySelector(".q"), a = card.querySelector(".a-body");
-    if (e.q != null && q) q.innerHTML = miniMd(e.q);
+    if (e.q != null && q) {                              // keep the "Did you know?" / "Lesson" label when the text is edited
+      const fmt = q.querySelector(".fmt");
+      q.innerHTML = (fmt ? fmt.outerHTML : "") + miniMd(e.q);
+    }
     if (e.a != null && a) a.innerHTML = miniMd(e.a);
     let cue = card.querySelector(".front .cue");
     if (e.cue != null) {
