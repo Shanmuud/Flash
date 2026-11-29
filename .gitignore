@@ -16,3 +16,6 @@ uv.lock
 # machine-specific agent configs
 *.local.json
 *.local.toml
+
+# wrangler local state
+.wrangler/
