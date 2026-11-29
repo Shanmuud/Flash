@@ -20,14 +20,14 @@
 <header class="nav" id="nav">
   <div class="wrap nav-in">
     <a class="brand" href="{{ root }}index.html#site" aria-label="flash home">flash</a>
+    <a class="btn btn-primary nav-cta" href="{{ root }}install/index.html"{% if page == 'install' %} aria-current="page"{% endif %}>Add to your agent <span aria-hidden="true">→</span></a>
     <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
     <nav class="nav-links" id="nav-links" aria-label="Main">
       <a href="{{ root }}index.html#how"{% if page == 'front' %} data-spy="how"{% endif %}>How it works</a>
       <a href="{{ root }}decks/index.html"{% if page == 'decks' %} aria-current="page"{% endif %}>Decks</a>
       <a href="{{ root }}guide/index.html"{% if page == 'guide' %} aria-current="page"{% endif %}>Guide</a>
-      <a href="{{ root }}index.html" class="nav-paper" title="Back to the top of the front page">Today's paper</a>
+      {% if not repo_unpublished %}<a href="https://github.com/{{ github_repo or 'Shanmuud/Flash' }}" class="nav-gh" rel="noopener" title="flash on GitHub"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> GitHub</a>{% endif %}
       <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" data-light="Light" data-dark="Dark">Theme</button>
-      <a class="btn btn-primary btn-sm" href="{{ root }}install/index.html"{% if page == 'install' %} aria-current="page"{% endif %}>Install</a>
     </nav>
   </div>
 </header>
@@ -54,7 +54,7 @@
         <a href="{{ root }}guide/index.html#faq">FAQ</a>
       </div>
       <div><p class="foot-h">More</p>
-        <a href="{{ root }}index.html">Today's paper</a>
+        {% if not repo_unpublished %}<a href="https://github.com/{{ github_repo or 'Shanmuud/Flash' }}" rel="noopener">GitHub repo</a>{% endif %}
         <a href="https://rishi.boo" rel="noopener">rishi.boo</a>
       </div>
     </nav>

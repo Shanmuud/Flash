@@ -103,7 +103,6 @@ kbd { font-size: .78em; padding: .1em .45em; border: 1px solid var(--line-strong
 }
 .nav-links > a:not(.btn):hover, .theme-toggle:hover { color: var(--heading); background: var(--surface-2); }
 .nav-links > a[aria-current="page"]:not(.btn) { color: var(--heading); }
-.nav-paper { font-family: "EB Garamond", serif !important; font-style: italic; font-size: 1.02rem !important; }
 .nav-links .btn { margin-left: 8px; }
 .nav-toggle { display: none; }
 @media (max-width: 820px) {
@@ -445,3 +444,28 @@ html:has(.site-anchor:target) { scroll-padding-top: 0; }
   .flow-in { grid-template-columns: minmax(0, 1fr); }
   .flow-copy { position: static; }
 }
+
+/* ---------- the one button that matters: add flash to your agent */
+.nav-in { gap: 12px; }
+.nav-in .brand { margin-right: auto; }
+.nav-cta { order: 3; padding: .72em 1.15em; font-size: .95rem; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent), 0 8px 24px -10px var(--accent);
+  animation: cta-glow 2.8s ease-in-out infinite; white-space: nowrap; }
+.nav-links { order: 2; }
+.nav-toggle { order: 4; }
+@keyframes cta-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent), 0 8px 30px -8px var(--accent); } }
+.nav-gh { display: inline-flex !important; align-items: center; gap: 6px; }
+.nav-gh .gh, .sheet-gh .gh { flex: none; }
+@media (max-width: 820px) { .nav-cta { padding: .6em .9em; font-size: .88rem; } }
+@media (max-width: 380px) { .nav-cta span { display: none; } }
+
+.sheet-ctas { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 30px 0 0; }
+.sheet-cta { display: inline-flex; align-items: center; gap: .5em; padding: 18px 34px; border-radius: 14px;
+  font: 700 1.15rem/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; text-decoration: none;
+  color: var(--accent-ink); background: var(--accent); box-shadow: 0 14px 40px -12px var(--accent), inset 0 1px 0 rgba(255,255,255,.25);
+  transition: transform .15s, background .15s; animation: cta-glow 2.8s ease-in-out infinite; }
+.sheet-cta:hover { background: var(--accent-strong); color: var(--accent-ink); transform: translateY(-2px); }
+.sheet-cta span { transition: transform .15s; } .sheet-cta:hover span { transform: translateX(4px); }
+.sheet-gh { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font: 600 .92rem/1 ui-sans-serif, system-ui, sans-serif; color: var(--heading); text-decoration: none; }
+.sheet-gh:hover { border-color: var(--accent); color: var(--accent-strong); }
+.sheet-fine { margin-top: 16px !important; }
