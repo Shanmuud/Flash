@@ -2,7 +2,6 @@
 (prompt injection), so nothing in it may become script on a deck page or a path outside the deck."""
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -126,7 +125,8 @@ def test_image_download_never_buffers_more_than_the_cap(tmp_path, monkeypatch):
         def __exit__(self, *a):
             return False
 
-    monkeypatch.setattr(I.urllib.request, "urlopen", lambda req, timeout=0: Resp())
+    monkeypatch.setattr(I._OPENER, "open", lambda req, timeout=0: Resp())
+    monkeypatch.setattr(I, "_public_http_url", lambda u: True)
     monkeypatch.setattr(I.time, "sleep", lambda s: None)
     d = {"sections": [{"cards": [{"id": "c1", "image": {"url": "https://example.org/huge.png", "alt": "big", "credit": "A",
                                                           "license": "CC0", "source_page": "https://example.org/"}}]}]}
@@ -140,3 +140,53 @@ def test_slug_cannot_leave_the_decks_folder():
     for bad in ("../evil", "..", "a/b", "C:\\x", "a..b/../c"):
         with pytest.raises(ValueError):
             D.deck_dir(bad)
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1/a.png", "http://localhost:8000/a.png", "http://169.254.169.254/latest/meta-data/",
+                                 "http://10.0.0.5/a.png", "http://192.168.1.1/a.png", "http://[::1]/a.png", "file:///etc/passwd",
+                                 "ftp://example.org/a.png", "http://0.0.0.0/a.png"])
+def test_card_images_never_reach_this_machine_or_the_local_network(url):
+    assert I._public_http_url(url) is False
+
+
+def test_an_image_url_that_redirects_into_the_local_network_is_refused():
+    import urllib.error
+    import urllib.request
+
+    h = I._PublicRedirects()
+    req = urllib.request.Request("https://example.org/a.png")
+    with pytest.raises(urllib.error.URLError):
+        h.redirect_request(req, None, 302, "Found", {}, "http://169.254.169.254/latest/meta-data/")
+
+
+def test_local_image_urls_are_skipped_with_a_warning_and_nothing_written(tmp_path):
+    d = {"sections": [{"cards": [{"id": "c1", "image": {"url": "http://127.0.0.1:9/a.png", "alt": "a", "credit": "A",
+                                                          "license": "CC0", "source_page": "https://example.org/"}}]}]}
+    warns = I.materialize_images(d, tmp_path)
+    assert warns and "not a public" in warns[0] and "local" not in d["sections"][0]["cards"][0]["image"]
+
+
+@pytest.mark.parametrize("name", ["id_rsa", "notes.txt", ".env", "deck.json"])
+def test_subtitle_path_only_reads_caption_files(tmp_path, name):
+    from podcast_flashcards import transcript as T
+
+    f = tmp_path / name
+    f.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nsecret\n", encoding="utf-8")
+    with pytest.raises(T.TranscriptError, match="vtt or .srt"):
+        T.fetch_from_subtitle("https://youtu.be/dX9CGRZwD-w", f)
+
+
+@pytest.mark.parametrize("url", ["https://example.org/talk", "http://169.254.169.254/", "file:///etc/passwd", "https://evil.com/?youtube.com"])
+def test_network_fetch_is_youtube_only(url):
+    from podcast_flashcards import transcript as T
+
+    with pytest.raises(T.TranscriptError, match="YouTube links"):
+        T.extract_info(url)
+
+
+def test_youtube_links_still_pass_the_host_check():
+    from podcast_flashcards import transcript as T
+
+    for u in ("https://www.youtube.com/watch?v=dX9CGRZwD-w", "youtu.be/dX9CGRZwD-w", "https://m.youtube.com/watch?v=x",
+              "https://music.youtube.com/watch?v=x", "dX9CGRZwD-w"):
+        assert T._youtube_host(u), u

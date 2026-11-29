@@ -7,7 +7,7 @@ import json
 import re
 
 from . import __version__
-from .site_config import GITHUB_REPO, PRODUCT_NAME, git_clone_url, git_clone_url_pinned
+from .site_config import git_clone_url, git_clone_url_pinned
 
 _UNPUBLISHED = re.compile(r"^OWNER/", re.I)
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
+import socket
 import html
 import re
 import time
@@ -86,6 +88,33 @@ def image_looks_like_brand_mark(img: Mapping[str, Any]) -> bool:
     return bool(_BRAND_MARK.search(" ".join(parts)))
 
 
+def _public_http_url(url: str) -> bool:
+    """http(s) to a host that resolves only to public addresses: card images never reach this
+    machine, the local network or cloud metadata endpoints (169.254.169.254)."""
+    try:
+        p = urllib.parse.urlparse(url)
+        if p.scheme not in ("http", "https") or not p.hostname:
+            return False
+        infos = socket.getaddrinfo(p.hostname, p.port or (443 if p.scheme == "https" else 80), proto=socket.IPPROTO_TCP)
+    except (OSError, ValueError, UnicodeError):
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if not ip.is_global or ip.is_multicast:
+            return False
+    return bool(infos)
+
+
+class _PublicRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _public_http_url(newurl):
+            raise urllib.error.URLError(f"redirect to a non-public address refused: {newurl[:80]}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_PublicRedirects)
+
+
 def _valid_image_bytes(data: bytes) -> bool:
     if not data or data[:20].lstrip().startswith(b"<!DOCTYPE") or b"<html" in data[:256].lower():
         return False
@@ -115,7 +144,7 @@ def _guess_ext(url: str, content_type: str | None) -> str:
 
 
 def _asset_name(card_id: str, url: str, ext: str) -> str:
-    digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
+    digest = hashlib.sha1(url.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
     safe = re.sub(r"[^a-zA-Z0-9_-]+", "-", card_id or "card").strip("-")[:40] or "card"
     return f"{safe}-{digest}.{ext}"
 
@@ -134,13 +163,16 @@ def materialize_images(deck: dict, out_dir: Path) -> List[str]:
             loc = Path(out_dir) / str(img.get("local") or "")
             if img.get("local") and loc.is_file() and _valid_image_bytes(loc.read_bytes()):
                 continue
+            if not _public_http_url(url):
+                warnings.append(f"image for card {card.get('id')} skipped: not a public http(s) address")
+                continue
             try:
                 data = None
                 ext = "png"
                 for attempt in range(5):
-                    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+                    req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})  # noqa: S310 - checked by _public_http_url
                     try:
-                        with urllib.request.urlopen(req, timeout=90) as resp:  # noqa: S310
+                        with _OPENER.open(req, timeout=90) as resp:  # noqa: S310 - public http(s) only, see _public_http_url
                             data = resp.read(_MAX_IMAGE_BYTES + 1)  # never buffer more than the cap
                             if len(data) > _MAX_IMAGE_BYTES:
                                 raise ValueError("image larger than 12 MB")

@@ -8,6 +8,7 @@ are tested offline; fetch() is the thin network wrapper around yt-dlp.
 from __future__ import annotations
 
 import html
+import os
 import re
 import time
 from dataclasses import dataclass
@@ -270,7 +271,14 @@ def _ydl_opts() -> dict[str, Any]:
     opts: dict[str, Any] = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
     cookie_file = cookies_file_path()
     if cookie_file and Path(cookie_file).is_file():
-        opts["cookiefile"] = cookie_file
+        # yt-dlp saves its cookie jar back to `cookiefile` on exit. Hand it a private copy so the
+        # configured path (which an agent can set) is only ever read, never overwritten.
+        import shutil
+        import tempfile
+        fd, tmp = tempfile.mkstemp(prefix="flash-cookies-", suffix=".txt")
+        os.close(fd)
+        shutil.copyfile(cookie_file, tmp)
+        opts["cookiefile"] = tmp
         return opts
     browser = cookies_from_browser_name()
     if browser:
@@ -306,8 +314,30 @@ def _check_live_status(info: dict) -> None:
         raise TranscriptError("This video is upcoming / not released yet.")
 
 
+def _drop_cookie_copy(opts: dict) -> None:
+    """Delete the private cookie copy made by _ydl_opts (it holds session cookies)."""
+    tmp = opts.get("cookiefile")
+    if tmp and Path(tmp).name.startswith("flash-cookies-"):
+        try:
+            Path(tmp).unlink()
+        except OSError:
+            pass
+
+
+def _youtube_host(url: str) -> bool:
+    """Network fetches go to YouTube only (bare video ids count): never an arbitrary site."""
+    from urllib.parse import urlparse
+    u = (url or "").strip()
+    if re.fullmatch(r"[A-Za-z0-9_-]{11}", u):
+        return True
+    host = (urlparse(u if "://" in u else "https://" + u).hostname or "").lower()
+    return host in ("youtu.be", "youtube.com", "youtube-nocookie.com") or host.endswith((".youtube.com", ".youtube-nocookie.com"))
+
+
 def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict, str]:
     """yt-dlp metadata + best caption track body, with retries on rate limits."""
+    if not _youtube_host(url):
+        raise TranscriptError("flash fetches YouTube links; for anything else, paste the transcript or give a subtitle file")
     try:
         import yt_dlp
     except ImportError as e:  # pragma: no cover
@@ -316,8 +346,9 @@ def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict
     last_err: Exception | None = None
     attempts = len(_RATE_LIMIT_BACKOFF_S) + 1
     for attempt in range(attempts):
+        opts = _ydl_opts()
         try:
-            with yt_dlp.YoutubeDL(_ydl_opts()) as ydl:
+            with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
                 if info.get("_type") == "playlist":
                     raise TranscriptError("that URL is a playlist; pass a single video URL")
@@ -341,6 +372,8 @@ def extract_info(url: str, langs: tuple[str, ...] = ("en",)) -> tuple[dict, dict
             raise TranscriptError(
                 f"yt-dlp failed: {e}. Wait a minute and call fetch_video again. {FETCH_FALLBACK_HINT}"
             ) from e
+        finally:
+            _drop_cookie_copy(opts)
     raise TranscriptError(
         f"yt-dlp failed after retries: {last_err}. Wait a minute and call fetch_video again. "
         f"{FETCH_FALLBACK_HINT}"
@@ -394,8 +427,12 @@ def parse_srt(text: str) -> list[Cue]:
 def fetch_from_subtitle(url: str, subtitle_path: str | Path, max_chars: int = DEFAULT_MAX_CHARS) -> dict:
     """Build fetch_video payload from a local caption file + metadata when possible."""
     path = Path(subtitle_path)
+    if path.suffix.lower() not in (".vtt", ".srt"):
+        raise TranscriptError("subtitle_path must be a .vtt or .srt caption file")
     if not path.is_file():
         raise TranscriptError(f"subtitle_path not found: {path}")
+    if path.stat().st_size > 10_000_000:
+        raise TranscriptError("subtitle file is larger than 10 MB")
     raw = path.read_text(encoding="utf-8", errors="replace")
     if path.suffix.lower() == ".srt":
         segments = dedupe(parse_srt(raw))

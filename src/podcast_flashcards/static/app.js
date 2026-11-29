@@ -535,7 +535,7 @@
     $("review-a").hidden = false;
     const links = $("review-links"), dom = document.getElementById("card-" + current.id);
     const ts = dom && dom.querySelector(".card-ts");
-    links.innerHTML = (ts ? `<a href="${ts.href}" target="_blank" rel="noopener">${ts.textContent}</a> · ` : "") + `<a href="how.html#card=${encodeURIComponent(current.id)}">why this card?</a>`;
+    links.innerHTML = (ts ? `<a href="${esc(ts.href)}" target="_blank" rel="noopener">${esc(ts.textContent)}</a> · ` : "") + `<a href="how.html#card=${encodeURIComponent(current.id)}">why this card?</a>`;
     links.hidden = false;
     const rf = $("review-fig");
     if (rf) { rf.innerHTML = current.fig_html || ""; stepFigures(rf); }
@@ -543,7 +543,7 @@
     if (mine) { $("review-a").insertAdjacentHTML("beforeend", `<p class="review-mine"><b>Your note:</b> ${esc(mine)}</p>`); }
     const said = $("review-said");
     if (current.quote) {
-      said.innerHTML = `<span class="said-label">In the episode, ${current.quote.ts}</span>“${current.quote.text.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]))}”`;
+      said.innerHTML = `<span class="said-label">In the episode, ${esc(current.quote.ts)}</span>“${current.quote.text.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]))}”`;
       said.hidden = false;
     }
     $("review-reveal").hidden = true;

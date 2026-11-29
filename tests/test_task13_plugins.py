@@ -1,14 +1,11 @@
 """Plugin manifests, CLI subcommands, and install snippet consistency."""
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 from podcast_flashcards import __version__
-from podcast_flashcards import server as S
 from podcast_flashcards.install_snippets import mcp_snippets
 from podcast_flashcards.site_config import GITHUB_REPO, git_clone_url
 

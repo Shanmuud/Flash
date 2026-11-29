@@ -49,7 +49,7 @@ BACK = ('{{FrontSide}}<hr id="answer"><div class="a">{{Answer}}</div>'
 
 def stable_id(text: str) -> int:
     """A deterministic id in genanki's recommended range [2^30, 2^31)."""
-    h = int(hashlib.sha1(text.encode("utf-8")).hexdigest()[:12], 16)
+    h = int(hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:12], 16)
     return (1 << 30) + h % (1 << 30)
 
 

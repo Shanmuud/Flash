@@ -1,9 +1,7 @@
 """HackerTube user-test fixes (deck budget, topics, fetch fallbacks)."""
 
-import json
 from pathlib import Path
 
-import pytest
 
 from podcast_flashcards import transcript as T
 from podcast_flashcards.deck import (

@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from podcast_flashcards import deck as D
 from podcast_flashcards import server as S
 from podcast_flashcards.cli import main as cli_main
 from podcast_flashcards.refresh import refresh_decks

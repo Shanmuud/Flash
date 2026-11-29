@@ -129,7 +129,7 @@ def _sequence(f):
 
 def _split(f):
     total = sum(p[1] for p in f["parts"])
-    unit, x, bar, rows, y = f.get("unit", ""), 0.0, "", "", 62
+    unit, x, bar, y = f.get("unit", ""), 0.0, "", 62
     for i, (label, v) in enumerate(f["parts"]):
         w, c = W * v / total, SHADES[i % len(SHADES)]
         row = f'<rect x="{x:.1f}" y="4" width="{max(w - 1.5, 1):.1f}" height="34" fill="{c}"/>'

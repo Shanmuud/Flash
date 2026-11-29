@@ -58,7 +58,7 @@ def asset_version() -> str:
     """Short hash of the shipped CSS/JS, appended as ?v= so browsers and CDNs never serve stale assets."""
     import hashlib
 
-    h = hashlib.sha1()
+    h = hashlib.sha1(usedforsecurity=False)
     static = Path(__file__).parent / "static"
     for f in sorted(static.glob("*")):
         if f.is_file() and f.suffix in (".css", ".js"):
@@ -251,13 +251,13 @@ def cards_per_section_target(deck: Mapping[str, Any]) -> List[int]:
             cps = prof.get("cards_per_section") or [3, 6]
             if len(cps) == 2:
                 return [int(cps[0]), int(cps[1])]
-    except Exception:  # noqa: BLE001 - rendering must not fail on a bad profile
-        pass
+    except Exception:  # noqa: BLE001, S110 - rendering must not fail on a bad profile
+        pass  # nosec B110
     return [3, 6]
 
 
 def md(text: str) -> Markup:
-    return Markup(markdown_to_html(text or ""))
+    return Markup(markdown_to_html(text or ""))  # noqa: S704  # nosec B704 - markdown_to_html escapes first (tests/test_security.py)
 
 
 def card_count(deck: Mapping[str, Any]) -> int:
@@ -355,8 +355,8 @@ def _ensure_katex_in_static(static_dir: Path) -> None:
         target = dest / Path(name).name
         if target.is_file() and target.stat().st_size > 100:
             continue
-        req = urllib.request.Request(url, headers={"User-Agent": "podcast-flashcards/0.1"})
-        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+        req = urllib.request.Request(url, headers={"User-Agent": "podcast-flashcards/0.1"})  # noqa: S310 - fixed https CDN URL
+        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310  # nosec B310 - fixed https CDN URL
             target.write_bytes(resp.read())  # flat, where _katex_urls points the pages
 
 
@@ -418,7 +418,7 @@ def render_deck(
                 "cue": card.get("cue") or "",
                 "q_html": md(card.get("q")),
                 "a_html": md(card.get("a")),
-                "figure": Markup(figure_html(card.get("figure")) + image_html(card.get("image"))),
+                "figure": Markup(figure_html(card.get("figure")) + image_html(card.get("image"))),  # noqa: S704  # nosec B704 - both escape every value
                 "watch_url": youtube_at(url, t_s) if (t_s is not None and url) else None,
                 "ts": short_ts(t_s) if t_s is not None else "",
                 "quote": verify_quote(card, segs),

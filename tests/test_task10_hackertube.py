@@ -1,3 +1,4 @@
+from pathlib import Path
 """HackerTube round-2 fixes: anecdote warnings, 429 backoff, cookies file."""
 
 import pytest
@@ -42,8 +43,11 @@ def test_ydl_opts_prefers_cookie_file(tmp_path, monkeypatch):
     monkeypatch.setenv(P.ENV_COOKIES_FILE, str(cookies))
     monkeypatch.delenv(P.ENV_COOKIES_BROWSER, raising=False)
     opts = T._ydl_opts()
-    assert opts.get("cookiefile") == str(cookies)
+    copy = Path(opts["cookiefile"])
+    assert copy != cookies and copy.read_text(encoding="utf-8") == cookies.read_text(encoding="utf-8")  # yt-dlp gets a copy
     assert "cookiesfrombrowser" not in opts
+    T._drop_cookie_copy(opts)
+    assert not copy.exists() and cookies.exists()                       # copy removed, the user's file untouched
 
 
 def test_cookies_browser_cleared_when_file_set(tmp_path, monkeypatch):

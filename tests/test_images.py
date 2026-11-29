@@ -1,6 +1,4 @@
-import json
 
-import pytest
 
 from podcast_flashcards import images as I
 from podcast_flashcards.deck import quality_warnings, validate
@@ -73,7 +71,8 @@ def test_materialize_downloads(tmp_path, monkeypatch):
         def __exit__(self, *a):
             return False
 
-    monkeypatch.setattr(I.urllib.request, "urlopen", lambda *a, **k: Resp())
+    monkeypatch.setattr(I._OPENER, "open", lambda *a, **k: Resp())
+    monkeypatch.setattr(I, "_public_http_url", lambda u: True)
     deck = {"sections": [{"cards": [{"id": "chip-1", "image": dict(GOOD)}]}]}
     warns = I.materialize_images(deck, tmp_path)
     assert warns == []
