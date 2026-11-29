@@ -19,6 +19,3 @@ uv.lock
 
 # wrangler local state
 .wrangler/
-
-# private phone link
-.phone-link

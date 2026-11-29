@@ -91,12 +91,6 @@ def cmd_refresh(args: argparse.Namespace) -> int:
     return 0 if result.get("ok") else 1
 
 
-def cmd_phone(args: argparse.Namespace) -> int:
-    from .phone import run
-
-    return run(port=args.port, new_link=args.new_link)
-
-
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="podcast-flashcards", add_help=False)
     sub = p.add_subparsers(dest="command", required=True)
@@ -116,9 +110,6 @@ def build_parser() -> argparse.ArgumentParser:
     opn.add_argument("slug", nargs="?", default=None, help="Deck slug (omit for library index)")
     ref = sub.add_parser("refresh", help="Re-render HTML from deck.json (library or one slug)")
     ref.add_argument("slug", nargs="?", default=None, help="Deck slug (omit for all decks)")
-    ph = sub.add_parser("phone", help="Read your decks on your phone over home Wi-Fi (QR code)")
-    ph.add_argument("--port", type=int, default=8765, help="Port to use (default 8765)")
-    ph.add_argument("--new-link", action="store_true", help="Make a fresh private link")
     return p
 
 
@@ -137,7 +128,5 @@ def main(argv: list[str]) -> int:
         return cmd_open(args)
     if args.command == "refresh":
         return cmd_refresh(args)
-    if args.command == "phone":
-        return cmd_phone(args)
     parser.error(f"unknown command {args.command!r}")
     return 2

@@ -96,14 +96,6 @@ A few minutes later your deck opens in the browser. On the deck page:
 
 Come back later and flash offers to **continue where you left off**, both on the deck and in your library. On a phone, Review and Notes stay in reach at the bottom of the screen.
 
-**Read on your phone.** Run this on your computer, then scan the QR code with your phone (same Wi-Fi):
-
-```bash
-uvx --from git+https://github.com/Shanmuud/Flash.git podcast-flashcards phone
-```
-
-Your library opens on the phone through a private link. Nothing goes to the internet, and it stops when you press Ctrl+C. The link stays the same, so you can bookmark it; add `--new-link` for a fresh one.
-
 **Other things you can say:**
 
 - `quiz me on my flashcards` to review in the chat
