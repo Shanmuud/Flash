@@ -149,13 +149,35 @@ def test_assets_are_versioned_so_updates_are_never_stale(mini_library, tmp_path)
 def test_vendored_katex_lands_where_site_pages_load_it(tmp_path, monkeypatch):
     """Published deck pages load static/katex/<file>; the downloader must write exactly there."""
     import io
+    from functools import lru_cache
     from pathlib import Path as P
     from podcast_flashcards import render
 
+    calls = []
+
+    def urlopen(req, timeout=0):
+        calls.append(req.full_url)
+        return io.BytesIO(b"x" * 200)
+
     monkeypatch.setattr(render, "STATIC", tmp_path / "no-bundle")
-    monkeypatch.setattr(render.urllib.request, "urlopen", lambda req, timeout=0: io.BytesIO(b"x" * 200))
+    monkeypatch.setattr(render.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(render, "_katex_file", lru_cache(render._katex_file.__wrapped__))  # keep the fake files out of other tests
     static = tmp_path / "static"
     render._ensure_katex_in_static(static)
+    render._ensure_katex_in_static(tmp_path / "second-site")
+    assert len(calls) == len(render._KATEX_FILES)  # a second site reuses the first download
     opts = render.RenderOptions(site=True, static_prefix=str(static))
     for url in render._katex_urls(opts):
         assert P(url).is_file(), url
+
+
+def test_edited_stylesheet_gets_a_new_asset_version_without_a_restart(monkeypatch):
+    """Templates are cached per asset version, so a CSS edit must not keep serving the old ?v=."""
+    from podcast_flashcards import render
+
+    before = render._env()
+    assert render._env() is before
+    monkeypatch.setattr(render, "asset_version", lambda: "0123456789")
+    after = render._env()
+    assert after.globals["asset_v"] == "0123456789"
+    assert before.globals["asset_v"] != "0123456789"
