@@ -13,6 +13,7 @@ import re
 import shutil
 import urllib.request
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, List, Mapping, Optional
 
@@ -68,13 +69,24 @@ def asset_version() -> str:
 
 
 def _env() -> Environment:
+    """The template environment for the assets as they are on disk now."""
+    return _env_for(str(TEMPLATES), asset_version())
+
+
+@lru_cache(maxsize=4)
+def _env_for(templates: str, asset_v: str) -> Environment:
+    """One environment per asset version, so a site build compiles each template once, not once per page.
+
+    asset_v is part of the key: editing a stylesheet gives a new environment, never a stale ?v=.
+    Edited templates still reload, because Jinja checks their modification time.
+    """
     env = Environment(
-        loader=FileSystemLoader(str(TEMPLATES)),
+        loader=FileSystemLoader(templates),
         autoescape=select_autoescape(["html", "xml"]),
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    env.globals["asset_v"] = asset_version()
+    env.globals["asset_v"] = asset_v
     env.filters["web_url"] = lambda u: u if isinstance(u, str) and u.strip().lower().startswith(("http://", "https://")) else "#"
     return env
 
@@ -342,6 +354,14 @@ def _copy_static(dest_dir: Path) -> None:
         shutil.copytree(STATIC, dest_dir, dirs_exist_ok=True)
 
 
+@lru_cache(maxsize=len(_KATEX_FILES))
+def _katex_file(name: str) -> bytes:
+    """Download one pinned KaTeX file, at most once per process. A failed download is not remembered."""
+    req = urllib.request.Request(f"{_KATEX_BASE}/{name}", headers={"User-Agent": "podcast-flashcards/0.1"})  # noqa: S310 - fixed https CDN URL
+    with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310  # nosec B310 - fixed https CDN URL
+        return resp.read()
+
+
 def _ensure_katex_in_static(static_dir: Path) -> None:
     """Vendor KaTeX under static/katex/ for published sites (no CDN)."""
     dest = static_dir / "katex"
@@ -351,13 +371,10 @@ def _ensure_katex_in_static(static_dir: Path) -> None:
         return
     dest.mkdir(parents=True, exist_ok=True)
     for name in _KATEX_FILES:
-        url = f"{_KATEX_BASE}/{name}"
         target = dest / Path(name).name
         if target.is_file() and target.stat().st_size > 100:
             continue
-        req = urllib.request.Request(url, headers={"User-Agent": "podcast-flashcards/0.1"})  # noqa: S310 - fixed https CDN URL
-        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310  # nosec B310 - fixed https CDN URL
-            target.write_bytes(resp.read())  # flat, where _katex_urls points the pages
+        target.write_bytes(_katex_file(name))  # flat, where _katex_urls points the pages
 
 
 def _katex_urls(opts: RenderOptions) -> tuple[str, str, str]:
